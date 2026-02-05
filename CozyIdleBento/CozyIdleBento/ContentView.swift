@@ -10,17 +10,17 @@ struct ContentView: View {
                     Label("Home", systemImage: "house.fill")
                 }
 
-            UpgradeView()
+            UpgradeView(gameState: gameState)
                 .tabItem {
                     Label("Upgrade", systemImage: "arrow.up.circle.fill")
                 }
 
-            CollectionView()
+            CollectionView(gameState: gameState)
                 .tabItem {
                     Label("Collection", systemImage: "book.fill")
                 }
 
-            SettingsView()
+            SettingsView(gameState: gameState)
                 .tabItem {
                     Label("Settings", systemImage: "gearshape.fill")
                 }

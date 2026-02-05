@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct CollectionView: View {
+    var gameState: GameState
+
     var body: some View {
         NavigationStack {
             List {
@@ -20,5 +22,5 @@ struct CollectionView: View {
 }
 
 #Preview {
-    CollectionView()
+    CollectionView(gameState: GameState())
 }
