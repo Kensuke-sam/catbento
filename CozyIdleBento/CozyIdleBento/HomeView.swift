@@ -9,6 +9,10 @@ struct HomeView: View {
     @State private var buffTimer: Timer?
     @State private var showTreatSheet = false
     @State private var showLoginBonusSheet = false
+    @State private var showSurprise = false
+    @State private var currentSurprise: SurpriseEvent?
+    @State private var showAnniversarySheet = false
+    @State private var currentAnniversary: Anniversary?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -27,6 +31,18 @@ struct HomeView: View {
             Text(String(format: "%.1f コイン/秒", gameState.currentRate))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+
+            // 一緒の日数 & 季節挨拶
+            HStack(spacing: 8) {
+                Text("📅 \(gameState.daysTogether)日目")
+                    .font(.caption.bold())
+                    .foregroundStyle(.orange)
+
+                Text(SeasonEvent.current().greeting)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 2)
 
             // 親密度バー
             HStack(spacing: 8) {

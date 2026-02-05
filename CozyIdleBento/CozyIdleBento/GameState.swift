@@ -113,6 +113,51 @@ final class GameState {
         didSet { markDirty() }
     }
 
+    // MARK: - Phase 4: 究極ドーパミン機能
+
+    // 記念日システム
+    var firstLaunchDate: Date {
+        didSet { markDirty() }
+    }
+
+    var claimedAnniversaries: Set<Int> {
+        didSet { markDirty() }
+    }
+
+    var daysTogether: Int {
+        let days = Calendar.current.dateComponents([.day], from: firstLaunchDate, to: Date()).day ?? 0
+        return max(1, days + 1)
+    }
+
+    // 特技練習
+    var trickPractice: [String: Int] {
+        didSet { markDirty() }
+    }
+
+    var learnedTricks: Set<String> {
+        didSet { markDirty() }
+    }
+
+    // サプライズ
+    var lastSurpriseDate: Date = .distantPast
+    var pendingSurprise: SurpriseEvent?
+
+    // 睡眠モード
+    var sleepState: SleepState {
+        let hour = Calendar.current.component(.hour, from: Date())
+        switch hour {
+        case 0...5: return .deepSleep
+        case 6...7: return .drowsy
+        case 22...23: return .lightSleep
+        case 21: return .drowsy
+        default: return .awake
+        }
+    }
+
+    var isDreaming: Bool {
+        sleepState == .deepSleep && Double.random(in: 0...1) < 0.3
+    }
+
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastTickAt: Date?
     @ObservationIgnored private var needsPersist = false
@@ -226,6 +271,20 @@ final class GameState {
 
         // ミニゲーム
         self.miniGameHighScore = max(0, ud.integer(forKey: "miniGameHighScore"))
+
+        // 記念日システム
+        let firstTs = ud.double(forKey: "firstLaunchDate")
+        self.firstLaunchDate = firstTs > 0 ? Date(timeIntervalSince1970: firstTs) : Date()
+        if firstTs == 0 {
+            ud.set(Date().timeIntervalSince1970, forKey: "firstLaunchDate")
+        }
+        let claimedArray = ud.array(forKey: "claimedAnniversaries") as? [Int] ?? []
+        self.claimedAnniversaries = Set(claimedArray)
+
+        // 特技練習
+        self.trickPractice = ud.dictionary(forKey: "trickPractice") as? [String: Int] ?? [:]
+        let learnedArray = ud.stringArray(forKey: "learnedTricks") ?? []
+        self.learnedTricks = Set(learnedArray)
     }
 
     // MARK: - Game Loop
@@ -432,6 +491,10 @@ final class GameState {
         ud.set(treatCount, forKey: "treatCount")
         ud.set(Array(achievedIds), forKey: "achievedIds")
         ud.set(miniGameHighScore, forKey: "miniGameHighScore")
+        ud.set(firstLaunchDate.timeIntervalSince1970, forKey: "firstLaunchDate")
+        ud.set(Array(claimedAnniversaries), forKey: "claimedAnniversaries")
+        ud.set(trickPractice, forKey: "trickPractice")
+        ud.set(Array(learnedTricks), forKey: "learnedTricks")
         needsPersist = false
         lastPersistAt = now
     }
@@ -513,6 +576,69 @@ final class GameState {
         }
 
         return newAchievements
+    }
+
+    // MARK: - 記念日システム
+
+    func checkAnniversary() -> Anniversary? {
+        guard let anniversary = Anniversary.forDays(daysTogether),
+              !claimedAnniversaries.contains(anniversary.days) else {
+            return nil
+        }
+        return anniversary
+    }
+
+    func claimAnniversary(_ anniversary: Anniversary) {
+        claimedAnniversaries.insert(anniversary.days)
+        coins += anniversary.coinReward
+        affinity += anniversary.affinityReward
+        persistIfNeeded(force: true)
+    }
+
+    // MARK: - 特技システム
+
+    func practiceTrick(_ trick: CatTrick) -> Bool {
+        guard affinityLevel >= trick.affinityRequired else { return false }
+
+        let current = trickPractice[trick.id] ?? 0
+        trickPractice[trick.id] = current + 1
+
+        if current + 1 >= trick.requiredPractice && !learnedTricks.contains(trick.id) {
+            learnedTricks.insert(trick.id)
+            coins += trick.coinReward
+            boostMood(amount: 30)
+        }
+
+        persistIfNeeded(force: true)
+        return true
+    }
+
+    func performTrick(_ trick: CatTrick) -> Bool {
+        guard learnedTricks.contains(trick.id) else { return false }
+        coins += trick.coinReward * 0.5
+        affinity += 2
+        boostMood(amount: 15)
+        persistIfNeeded(force: true)
+        return true
+    }
+
+    // MARK: - サプライズシステム
+
+    func rollSurprise() -> SurpriseEvent? {
+        guard Date().timeIntervalSince(lastSurpriseDate) > 60 else { return nil }  // 1分に1回まで
+
+        if let surprise = SurpriseEvent.roll() {
+            lastSurpriseDate = Date()
+            pendingSurprise = surprise
+            coins += surprise.coinReward
+            boostMood(amount: 20)
+            return surprise
+        }
+        return nil
+    }
+
+    func clearSurprise() {
+        pendingSurprise = nil
     }
 }
 

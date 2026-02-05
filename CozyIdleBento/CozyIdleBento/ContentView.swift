@@ -29,6 +29,11 @@ struct ContentView: View {
                 .tabItem {
                     Label("実績", systemImage: "trophy.fill")
                 }
+
+            TrickPracticeView(gameState: gameState)
+                .tabItem {
+                    Label("特技", systemImage: "star.circle.fill")
+                }
         }
     }
 }
