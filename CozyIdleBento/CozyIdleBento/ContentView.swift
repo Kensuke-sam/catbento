@@ -1,9 +1,11 @@
 import SwiftUI
 
 struct ContentView: View {
+    var gameState: GameState
+
     var body: some View {
         TabView {
-            HomeView()
+            HomeView(gameState: gameState)
                 .tabItem {
                     Label("Home", systemImage: "house.fill")
                 }
@@ -27,5 +29,5 @@ struct ContentView: View {
 }
 
 #Preview {
-    ContentView()
+    ContentView(gameState: GameState())
 }

@@ -14,6 +14,9 @@
 		B1000004000000000000001 /* UpgradeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000003000000000000001 /* UpgradeView.swift */; };
 		B1000006000000000000001 /* CollectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000005000000000000001 /* CollectionView.swift */; };
 		B1000008000000000000001 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000007000000000000001 /* SettingsView.swift */; };
+		C1000002000000000000001 /* GameState.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000001000000000000001 /* GameState.swift */; };
+		C1000004000000000000001 /* CatalogData.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000003000000000000001 /* CatalogData.swift */; };
+		C1000006000000000000001 /* KitchenScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000005000000000000001 /* KitchenScene.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -25,6 +28,9 @@
 		B1000003000000000000001 /* UpgradeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpgradeView.swift; sourceTree = "<group>"; };
 		B1000005000000000000001 /* CollectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionView.swift; sourceTree = "<group>"; };
 		B1000007000000000000001 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		C1000001000000000000001 /* GameState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameState.swift; sourceTree = "<group>"; };
+		C1000003000000000000001 /* CatalogData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatalogData.swift; sourceTree = "<group>"; };
+		C1000005000000000000001 /* KitchenScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitchenScene.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -55,6 +61,9 @@
 				B1000003000000000000001 /* UpgradeView.swift */,
 				B1000005000000000000001 /* CollectionView.swift */,
 				B1000007000000000000001 /* SettingsView.swift */,
+				C1000001000000000000001 /* GameState.swift */,
+				C1000003000000000000001 /* CatalogData.swift */,
+				C1000005000000000000001 /* KitchenScene.swift */,
 				A1000006000000000000001 /* Assets.xcassets */,
 			);
 			path = CozyIdleBento;
@@ -143,6 +152,9 @@
 				B1000004000000000000001 /* UpgradeView.swift in Sources */,
 				B1000006000000000000001 /* CollectionView.swift in Sources */,
 				B1000008000000000000001 /* SettingsView.swift in Sources */,
+				C1000002000000000000001 /* GameState.swift in Sources */,
+				C1000004000000000000001 /* CatalogData.swift in Sources */,
+				C1000006000000000000001 /* KitchenScene.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
