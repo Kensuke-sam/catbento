@@ -9,21 +9,21 @@ struct CatalogItem: Identifiable {
 
 enum CatalogData {
     static let cats: [CatalogItem] = [
-        CatalogItem(id: "tama", name: "Tama", multiplier: 1.0, description: "A friendly white cat"),
-        CatalogItem(id: "kuro", name: "Kuro", multiplier: 1.2, description: "A sleek black cat"),
-        CatalogItem(id: "mike", name: "Mike", multiplier: 1.5, description: "A calico cat"),
+        CatalogItem(id: "tama", name: "たま", multiplier: 1.0, description: "人懐っこい白猫"),
+        CatalogItem(id: "kuro", name: "くろ", multiplier: 1.2, description: "クールな黒猫"),
+        CatalogItem(id: "mike", name: "みけ", multiplier: 1.5, description: "元気な三毛猫"),
     ]
 
     static let ingredients: [CatalogItem] = [
-        CatalogItem(id: "rice", name: "Rice", multiplier: 1.0, description: "Fluffy white rice"),
-        CatalogItem(id: "salmon", name: "Salmon", multiplier: 1.2, description: "Grilled salmon fillet"),
-        CatalogItem(id: "egg", name: "Egg", multiplier: 1.3, description: "Tamagoyaki"),
-        CatalogItem(id: "tonkatsu", name: "Tonkatsu", multiplier: 1.5, description: "Crispy pork cutlet"),
+        CatalogItem(id: "rice", name: "ごはん", multiplier: 1.0, description: "ふっくら白米"),
+        CatalogItem(id: "salmon", name: "しゃけ", multiplier: 1.2, description: "こんがり焼き鮭"),
+        CatalogItem(id: "egg", name: "たまごやき", multiplier: 1.3, description: "ふわふわ卵焼き"),
+        CatalogItem(id: "tonkatsu", name: "とんかつ", multiplier: 1.5, description: "サクサクとんかつ"),
     ]
 
     static let boxes: [CatalogItem] = [
-        CatalogItem(id: "wooden", name: "Wooden Box", multiplier: 1.0, description: "Classic wooden bento box"),
-        CatalogItem(id: "lacquer", name: "Lacquer Box", multiplier: 1.3, description: "Beautiful red lacquer box"),
-        CatalogItem(id: "wappa", name: "Wappa", multiplier: 1.5, description: "Round cedar bentwood box"),
+        CatalogItem(id: "wooden", name: "木の弁当箱", multiplier: 1.0, description: "定番の木製弁当箱"),
+        CatalogItem(id: "lacquer", name: "漆塗り", multiplier: 1.3, description: "美しい朱色の漆器"),
+        CatalogItem(id: "wappa", name: "わっぱ", multiplier: 1.5, description: "杉の曲げわっぱ"),
     ]
 }

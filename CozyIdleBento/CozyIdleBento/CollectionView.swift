@@ -6,7 +6,7 @@ struct CollectionView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Cats") {
+                Section("猫") {
                     ForEach(CatalogData.cats) { cat in
                         CatalogRow(
                             item: cat,
@@ -17,7 +17,7 @@ struct CollectionView: View {
                     }
                 }
 
-                Section("Ingredients") {
+                Section("具材") {
                     ForEach(CatalogData.ingredients) { ingredient in
                         CatalogRow(
                             item: ingredient,
@@ -28,7 +28,7 @@ struct CollectionView: View {
                     }
                 }
 
-                Section("Bento Boxes") {
+                Section("弁当箱") {
                     ForEach(CatalogData.boxes) { box in
                         CatalogRow(
                             item: box,
@@ -39,7 +39,7 @@ struct CollectionView: View {
                     }
                 }
             }
-            .navigationTitle("Collection")
+            .navigationTitle("図鑑")
         }
     }
 }

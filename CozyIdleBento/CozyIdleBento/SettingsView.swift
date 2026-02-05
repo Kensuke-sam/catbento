@@ -7,41 +7,41 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Sound") {
+                Section("サウンド") {
                     Toggle("BGM", isOn: Binding(
                         get: { gameState.isBGMEnabled },
                         set: { gameState.isBGMEnabled = $0 }
                     ))
-                    Toggle("Sound Effects", isOn: Binding(
+                    Toggle("効果音", isOn: Binding(
                         get: { gameState.isSEEnabled },
                         set: { gameState.isSEEnabled = $0 }
                     ))
                 }
 
-                Section("Data") {
+                Section("データ") {
                     Button(role: .destructive) {
                         showResetConfirmation = true
                     } label: {
-                        Label("Reset All Data", systemImage: "trash")
+                        Label("データを初期化", systemImage: "trash")
                     }
                 }
 
-                Section("About") {
-                    LabeledContent("Version", value: "1.0 (MVP)")
+                Section("アプリについて") {
+                    LabeledContent("バージョン", value: "1.0 (MVP)")
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle("設定")
             .confirmationDialog(
-                "Reset All Data?",
+                "データを初期化しますか?",
                 isPresented: $showResetConfirmation,
                 titleVisibility: .visible
             ) {
-                Button("Reset", role: .destructive) {
+                Button("初期化する", role: .destructive) {
                     gameState.resetAllData()
                 }
-                Button("Cancel", role: .cancel) {}
+                Button("キャンセル", role: .cancel) {}
             } message: {
-                Text("This will delete all your progress including coins, upgrades, and collections. This cannot be undone.")
+                Text("コイン・強化レベル・図鑑の選択など、すべてのデータが削除されます。この操作は取り消せません。")
             }
         }
     }

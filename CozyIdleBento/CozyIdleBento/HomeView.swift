@@ -14,49 +14,46 @@ struct HomeView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Coins display
             HStack {
                 Image(systemName: "circle.fill")
                     .foregroundStyle(.yellow)
-                Text("\(Int(gameState.coins)) coins")
+                Text("\(Int(gameState.coins)) コイン")
                     .font(.title2.bold())
             }
             .padding()
 
-            // Rate display
-            Text(String(format: "%.1f coins/sec", gameState.currentRate))
+            Text(String(format: "%.1f コイン/秒", gameState.currentRate))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
             if gameState.isBuffActive {
-                Text("Boost active!")
+                Text("ブースト中!")
                     .font(.caption.bold())
                     .foregroundStyle(.orange)
             }
 
-            // SpriteKit scene
             SpriteView(scene: scene)
                 .frame(height: 400)
                 .clipShape(RoundedRectangle(cornerRadius: 16))
                 .padding(.horizontal)
 
-            Text("Tap the kitchen to boost!")
+            Text("キッチンをタップしてブースト!")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.top, 8)
 
             Spacer()
         }
-        .alert("Welcome back!",
+        .alert("おかえりなさい!",
                isPresented: .init(
                    get: { gameState.pendingOfflineEarnings > 0 },
                    set: { if !$0 { gameState.pendingOfflineEarnings = 0 } }
                )) {
-            Button("Nice!") {
+            Button("やったー!") {
                 gameState.pendingOfflineEarnings = 0
             }
         } message: {
-            Text("Your cat earned \(Int(gameState.pendingOfflineEarnings)) coins while you were away!")
+            Text("留守の間に猫が \(Int(gameState.pendingOfflineEarnings)) コイン稼ぎました!")
         }
         .onAppear {
             timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in

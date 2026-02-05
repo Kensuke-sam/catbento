@@ -10,33 +10,33 @@ struct UpgradeView: View {
                     HStack {
                         Image(systemName: "circle.fill")
                             .foregroundStyle(.yellow)
-                        Text("\(Int(gameState.coins)) coins")
+                        Text("\(Int(gameState.coins)) コイン")
                             .font(.headline)
                         Spacer()
-                        Text(String(format: "%.1f/sec", gameState.currentRate))
+                        Text(String(format: "%.1f/秒", gameState.currentRate))
                             .foregroundStyle(.secondary)
                     }
                 }
 
-                Section("Kitchen Level") {
+                Section("キッチンレベル") {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("Level \(gameState.kitchenLevel)")
+                            Text("レベル \(gameState.kitchenLevel)")
                                 .font(.title3.bold())
                             Spacer()
-                            Text("+\(Int(Double(gameState.kitchenLevel) * 15))% speed")
+                            Text("+\(Int(Double(gameState.kitchenLevel) * 15))% スピード")
                                 .foregroundStyle(.green)
                         }
 
                         HStack {
-                            Text("Next level: \(Int(gameState.upgradeCost)) coins")
+                            Text("次のレベル: \(Int(gameState.upgradeCost)) コイン")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                             Spacer()
                             Button {
                                 _ = gameState.purchaseUpgrade()
                             } label: {
-                                Text("Upgrade")
+                                Text("強化する")
                                     .font(.subheadline.bold())
                                     .padding(.horizontal, 16)
                                     .padding(.vertical, 8)
@@ -50,16 +50,16 @@ struct UpgradeView: View {
                     .padding(.vertical, 4)
                 }
 
-                Section("Current Bonuses") {
-                    LabeledContent("Cat", value: String(format: "x%.1f", gameState.catMultiplier))
-                    LabeledContent("Bento Box", value: String(format: "x%.1f", gameState.boxMultiplier))
+                Section("現在のボーナス") {
+                    LabeledContent("猫", value: String(format: "x%.1f", gameState.catMultiplier))
+                    LabeledContent("弁当箱", value: String(format: "x%.1f", gameState.boxMultiplier))
                     if gameState.isBuffActive {
-                        LabeledContent("Tap Boost", value: "x1.5")
+                        LabeledContent("タップブースト", value: "x1.5")
                             .foregroundStyle(.orange)
                     }
                 }
             }
-            .navigationTitle("Upgrade")
+            .navigationTitle("強化")
         }
     }
 }

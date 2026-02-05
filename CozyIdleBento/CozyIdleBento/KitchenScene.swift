@@ -8,7 +8,7 @@ final class KitchenScene: SKScene {
     private var sparkleTimer: TimeInterval = 0
 
     override func didMove(to view: SKView) {
-        backgroundColor = SKColor(red: 1.0, green: 0.97, blue: 0.92, alpha: 1.0) // warm cream
+        backgroundColor = SKColor(red: 1.0, green: 0.97, blue: 0.92, alpha: 1.0)
 
         setupKitchen()
         setupCat()
@@ -16,7 +16,6 @@ final class KitchenScene: SKScene {
     }
 
     private func setupKitchen() {
-        // Counter / table
         let counter = SKShapeNode(rectOf: CGSize(width: size.width * 0.8, height: 20))
         counter.position = CGPoint(x: size.width / 2, y: size.height * 0.35)
         counter.fillColor = SKColor(red: 0.72, green: 0.53, blue: 0.35, alpha: 1.0)
@@ -26,14 +25,12 @@ final class KitchenScene: SKScene {
     }
 
     private func setupCat() {
-        // Cat body (circle)
         catNode = SKShapeNode(circleOfRadius: 40)
         catNode.position = CGPoint(x: size.width * 0.35, y: size.height * 0.35 + 50)
         catNode.fillColor = .white
         catNode.strokeColor = SKColor(red: 0.8, green: 0.8, blue: 0.8, alpha: 1.0)
         catNode.lineWidth = 2
 
-        // Left ear
         let leftEar = SKShapeNode(path: earPath(flipped: false))
         leftEar.position = CGPoint(x: -25, y: 35)
         leftEar.fillColor = .white
@@ -41,7 +38,6 @@ final class KitchenScene: SKScene {
         leftEar.lineWidth = 2
         catNode.addChild(leftEar)
 
-        // Right ear
         let rightEar = SKShapeNode(path: earPath(flipped: true))
         rightEar.position = CGPoint(x: 25, y: 35)
         rightEar.fillColor = .white
@@ -49,7 +45,6 @@ final class KitchenScene: SKScene {
         rightEar.lineWidth = 2
         catNode.addChild(rightEar)
 
-        // Eyes
         let leftEye = SKShapeNode(circleOfRadius: 4)
         leftEye.position = CGPoint(x: -12, y: 5)
         leftEye.fillColor = .black
@@ -62,7 +57,6 @@ final class KitchenScene: SKScene {
         rightEye.strokeColor = .clear
         catNode.addChild(rightEye)
 
-        // Mouth
         let mouth = SKLabelNode(text: "w")
         mouth.fontSize = 14
         mouth.fontColor = SKColor(red: 1.0, green: 0.6, blue: 0.7, alpha: 1.0)
@@ -72,7 +66,6 @@ final class KitchenScene: SKScene {
 
         addChild(catNode)
 
-        // Idle bobbing animation
         let bob = SKAction.sequence([
             SKAction.moveBy(x: 0, y: 5, duration: 0.8),
             SKAction.moveBy(x: 0, y: -5, duration: 0.8),
@@ -81,21 +74,18 @@ final class KitchenScene: SKScene {
     }
 
     private func setupBento() {
-        // Bento box (rounded rect)
         bentoNode = SKShapeNode(rectOf: CGSize(width: 60, height: 40), cornerRadius: 6)
         bentoNode.position = CGPoint(x: size.width * 0.6, y: size.height * 0.35 + 30)
         bentoNode.fillColor = SKColor(red: 0.72, green: 0.53, blue: 0.35, alpha: 1.0)
         bentoNode.strokeColor = SKColor(red: 0.55, green: 0.38, blue: 0.22, alpha: 1.0)
         bentoNode.lineWidth = 2
 
-        // Rice inside bento
         let rice = SKShapeNode(rectOf: CGSize(width: 25, height: 30), cornerRadius: 3)
         rice.position = CGPoint(x: -12, y: 0)
         rice.fillColor = SKColor(red: 1.0, green: 1.0, blue: 0.95, alpha: 1.0)
         rice.strokeColor = SKColor(red: 0.9, green: 0.9, blue: 0.85, alpha: 1.0)
         bentoNode.addChild(rice)
 
-        // Okazu (side dish) placeholder
         let okazu = SKShapeNode(rectOf: CGSize(width: 25, height: 30), cornerRadius: 3)
         okazu.position = CGPoint(x: 12, y: 0)
         okazu.fillColor = SKColor(red: 1.0, green: 0.85, blue: 0.7, alpha: 1.0)
@@ -120,7 +110,7 @@ final class KitchenScene: SKScene {
         return path
     }
 
-    // MARK: - Touch → Buff
+    // MARK: - タップ → バフ
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         gameState?.activateBuff()
@@ -128,10 +118,10 @@ final class KitchenScene: SKScene {
     }
 
     private func showTapEffect(at position: CGPoint) {
-        let label = SKLabelNode(text: "+50% Boost!")
+        let label = SKLabelNode(text: "+50% ブースト!")
         label.fontSize = 18
         label.fontColor = SKColor(red: 1.0, green: 0.6, blue: 0.2, alpha: 1.0)
-        label.fontName = "Helvetica-Bold"
+        label.fontName = "HiraginoSans-W6"
         label.position = position
 
         addChild(label)
@@ -145,7 +135,6 @@ final class KitchenScene: SKScene {
     // MARK: - Update
 
     override func update(_ currentTime: TimeInterval) {
-        // Sparkle particles when buff is active
         if gameState?.isBuffActive == true {
             sparkleTimer += 1.0 / 60.0
             if sparkleTimer > 0.3 {

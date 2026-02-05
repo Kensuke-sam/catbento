@@ -7,22 +7,22 @@ struct ContentView: View {
         TabView {
             HomeView(gameState: gameState)
                 .tabItem {
-                    Label("Home", systemImage: "house.fill")
+                    Label("ホーム", systemImage: "house.fill")
                 }
 
             UpgradeView(gameState: gameState)
                 .tabItem {
-                    Label("Upgrade", systemImage: "arrow.up.circle.fill")
+                    Label("強化", systemImage: "arrow.up.circle.fill")
                 }
 
             CollectionView(gameState: gameState)
                 .tabItem {
-                    Label("Collection", systemImage: "book.fill")
+                    Label("図鑑", systemImage: "book.fill")
                 }
 
             SettingsView(gameState: gameState)
                 .tabItem {
-                    Label("Settings", systemImage: "gearshape.fill")
+                    Label("設定", systemImage: "gearshape.fill")
                 }
         }
     }
