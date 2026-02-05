@@ -180,6 +180,8 @@ struct MiniGameView: View {
             gameState.coins += r.coins
             gameState.affinity += r.affinity
             gameState.boostMood(amount: 25)
+            let dopamineGain = min(Double(tapCount) * 0.5, 30)
+            gameState.addDopamine(dopamineGain)
         }
 
         // ハイスコア更新

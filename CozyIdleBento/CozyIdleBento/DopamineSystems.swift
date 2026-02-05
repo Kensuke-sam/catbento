@@ -272,3 +272,81 @@ struct SleepTalk {
         phrases.randomElement() ?? "zzZ..."
     }
 }
+
+// MARK: - サポートパック & 交換アイテム
+
+struct SupporterPack: Identifiable {
+    let id: String
+    let name: String
+    let priceLabel: String
+    let gems: Int
+    let tickets: Int
+    let note: String
+    let isBestValue: Bool
+
+    static let all: [SupporterPack] = [
+        SupporterPack(
+            id: "support_small",
+            name: "にゃんサポ小",
+            priceLabel: "¥120",
+            gems: 12,
+            tickets: 1,
+            note: "サポーター化 + 小さなお礼",
+            isBestValue: false
+        ),
+        SupporterPack(
+            id: "support_medium",
+            name: "にゃんサポ中",
+            priceLabel: "¥480",
+            gems: 45,
+            tickets: 4,
+            note: "サポーター化 + ボーナス付き",
+            isBestValue: true
+        ),
+        SupporterPack(
+            id: "support_large",
+            name: "にゃんサポ大",
+            priceLabel: "¥980",
+            gems: 110,
+            tickets: 10,
+            note: "サポーター化 + たっぷり応援",
+            isBestValue: false
+        ),
+    ]
+}
+
+struct FeverExchange: Identifiable {
+    let id: String
+    let name: String
+    let gemCost: Int
+    let tickets: Int
+    let dopamineBonus: Double
+    let description: String
+
+    static let all: [FeverExchange] = [
+        FeverExchange(
+            id: "ticket_1",
+            name: "フィーバーチケット x1",
+            gemCost: 5,
+            tickets: 1,
+            dopamineBonus: 0,
+            description: "即フィーバーにゃ！"
+        ),
+        FeverExchange(
+            id: "ticket_3",
+            name: "フィーバーチケット x3",
+            gemCost: 12,
+            tickets: 3,
+            dopamineBonus: 0,
+            description: "まとめ買いでお得"
+        ),
+        FeverExchange(
+            id: "charge_50",
+            name: "ドーパミンチャージ +50",
+            gemCost: 3,
+            tickets: 0,
+            dopamineBonus: 50,
+            description: "ゲージを一気に加速"
+        ),
+    ]
+}

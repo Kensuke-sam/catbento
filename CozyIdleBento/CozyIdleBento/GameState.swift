@@ -113,6 +113,42 @@ final class GameState {
         didSet { markDirty() }
     }
 
+    // MARK: - Phase 5: ドーパミンフィーバー & サポート
+
+    var dopamineMeter: Double {
+        didSet { markDirty() }
+    }
+
+    var feverTickets: Int {
+        didSet { markDirty() }
+    }
+
+    var gems: Int {
+        didSet { markDirty() }
+    }
+
+    var isSupporter: Bool {
+        didSet { markDirty() }
+    }
+
+    var feverEndTime: Date = .distantPast
+
+    var isFeverActive: Bool {
+        Date() < feverEndTime
+    }
+
+    var isFeverReady: Bool {
+        dopamineMeter >= 100
+    }
+
+    var feverMultiplier: Double {
+        isSupporter ? 3.5 : 3.0
+    }
+
+    var feverDuration: TimeInterval {
+        isSupporter ? 25 : 20
+    }
+
     // MARK: - Phase 4: 究極ドーパミン機能
 
     // 記念日システム
@@ -199,11 +235,19 @@ final class GameState {
         if let costume = Costume.all.first(where: { $0.id == selectedCostume }) {
             base *= (1.0 + costume.rateBonus)
         }
+        // サポーター特典
+        if isSupporter {
+            base *= 1.1
+        }
         // バフ適用
         if isTreatBoostActive {
             base *= treatBoostMultiplier
         } else if isBuffActive {
             base *= 1.5
+        }
+        // フィーバー適用
+        if isFeverActive {
+            base *= feverMultiplier
         }
         return base
     }
@@ -272,6 +316,12 @@ final class GameState {
         // ミニゲーム
         self.miniGameHighScore = max(0, ud.integer(forKey: "miniGameHighScore"))
 
+        // ドーパミン & サポート
+        self.dopamineMeter = max(0, ud.double(forKey: "dopamineMeter"))
+        self.feverTickets = max(0, ud.integer(forKey: "feverTickets"))
+        self.gems = max(0, ud.integer(forKey: "gems"))
+        self.isSupporter = ud.bool(forKey: "isSupporter")
+
         // 記念日システム
         let firstTs = ud.double(forKey: "firstLaunchDate")
         self.firstLaunchDate = firstTs > 0 ? Date(timeIntervalSince1970: firstTs) : Date()
@@ -330,6 +380,7 @@ final class GameState {
         petCount += 1
         // 撫でるごとに親密度+0.5
         affinity += 0.5
+        addDopamine(0.6)
         // 一度に撫ですぎを防ぐ（親密度は蓄積される）
     }
 
@@ -342,6 +393,7 @@ final class GameState {
         treatBoostEndTime = Date().addingTimeInterval(type.duration)
         treatCount += 1
         boostMood(amount: 30)  // おやつで気分アップ
+        addDopamine(12)
         persistIfNeeded(force: true)
         return true
     }
@@ -356,6 +408,7 @@ final class GameState {
         unlockedCats.insert(result.id)
         gachaCount += 1
         boostMood(amount: 20)  // ガチャで気分アップ
+        addDopamine(10)
         persistIfNeeded(force: true)
         return result
     }
@@ -369,6 +422,7 @@ final class GameState {
         unlockedCats.insert(result.id)
         gachaCount += 1
         boostMood(amount: 20)
+        addDopamine(10)
         persistIfNeeded(force: true)
         return result
     }
@@ -395,6 +449,7 @@ final class GameState {
         let reward = LoginBonusReward.forDay(loginStreak)
         coins += reward.coins
         affinity += reward.affinity
+        addDopamine(8)
 
         persistIfNeeded(force: true)
         return reward
@@ -409,6 +464,7 @@ final class GameState {
         guard coins >= upgradeCost else { return false }
         coins -= upgradeCost
         kitchenLevel += 1
+        addDopamine(4)
         persistIfNeeded(force: true)
         return true
     }
@@ -417,7 +473,10 @@ final class GameState {
         let now = Date()
         let elapsed = min(now.timeIntervalSince(lastActiveAt), 8 * 3600) // cap 8h
         guard elapsed > 1 else { return 0 }
-        let offlineRate = baseRate * (1.0 + 0.15 * Double(kitchenLevel)) * catMultiplier * boxMultiplier * ingredientMultiplier
+        var offlineRate = baseRate * (1.0 + 0.15 * Double(kitchenLevel)) * catMultiplier * boxMultiplier * ingredientMultiplier
+        if isSupporter {
+            offlineRate *= 1.1
+        }
         let earned = offlineRate * elapsed
         coins += earned
         lastActiveAt = now
@@ -458,6 +517,11 @@ final class GameState {
         treatCount = 0
         achievedIds = []
         miniGameHighScore = 0
+        dopamineMeter = 0
+        feverTickets = 0
+        gems = 0
+        isSupporter = false
+        feverEndTime = .distantPast
         persistIfNeeded(force: true)
     }
 
@@ -491,6 +555,10 @@ final class GameState {
         ud.set(treatCount, forKey: "treatCount")
         ud.set(Array(achievedIds), forKey: "achievedIds")
         ud.set(miniGameHighScore, forKey: "miniGameHighScore")
+        ud.set(dopamineMeter, forKey: "dopamineMeter")
+        ud.set(feverTickets, forKey: "feverTickets")
+        ud.set(gems, forKey: "gems")
+        ud.set(isSupporter, forKey: "isSupporter")
         ud.set(firstLaunchDate.timeIntervalSince1970, forKey: "firstLaunchDate")
         ud.set(Array(claimedAnniversaries), forKey: "claimedAnniversaries")
         ud.set(trickPractice, forKey: "trickPractice")
@@ -609,6 +677,7 @@ final class GameState {
             boostMood(amount: 30)
         }
 
+        addDopamine(4)
         persistIfNeeded(force: true)
         return true
     }
@@ -618,6 +687,7 @@ final class GameState {
         coins += trick.coinReward * 0.5
         affinity += 2
         boostMood(amount: 15)
+        addDopamine(6)
         persistIfNeeded(force: true)
         return true
     }
@@ -639,6 +709,51 @@ final class GameState {
 
     func clearSurprise() {
         pendingSurprise = nil
+    }
+
+    // MARK: - ドーパミンフィーバー
+
+    func addDopamine(_ amount: Double) {
+        let adjusted = isFeverActive ? amount * 0.3 : amount
+        dopamineMeter = min(100, dopamineMeter + max(0, adjusted))
+    }
+
+    func startFever(useTicket: Bool) -> Bool {
+        guard !isFeverActive else { return false }
+
+        if useTicket {
+            guard feverTickets > 0 else { return false }
+            feverTickets -= 1
+        } else {
+            guard isFeverReady else { return false }
+        }
+
+        dopamineMeter = 0
+        feverEndTime = Date().addingTimeInterval(feverDuration)
+        boostMood(amount: 40)
+        persistIfNeeded(force: true)
+        return true
+    }
+
+    // MARK: - サポート & ショップ
+
+    func purchaseSupporterPack(_ pack: SupporterPack) {
+        gems += pack.gems
+        feverTickets += pack.tickets
+        isSupporter = true
+        addDopamine(10)
+        persistIfNeeded(force: true)
+    }
+
+    func purchaseFeverExchange(_ exchange: FeverExchange) -> Bool {
+        guard gems >= exchange.gemCost else { return false }
+        gems -= exchange.gemCost
+        feverTickets += exchange.tickets
+        if exchange.dopamineBonus > 0 {
+            addDopamine(exchange.dopamineBonus)
+        }
+        persistIfNeeded(force: true)
+        return true
     }
 }
 

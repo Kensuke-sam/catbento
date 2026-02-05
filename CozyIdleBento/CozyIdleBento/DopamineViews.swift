@@ -92,6 +92,55 @@ struct SurpriseOverlay: View {
     }
 }
 
+// MARK: - フィーバーオーバーレイ
+
+struct FeverOverlay: View {
+    let multiplier: Double
+    let timeRemaining: Int
+
+    @State private var pulse = false
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color.orange.opacity(0.25),
+                    Color.pink.opacity(0.25),
+                    Color.yellow.opacity(0.2)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            .ignoresSafeArea()
+
+            ParticleView(emoji: "✨")
+
+            VStack(spacing: 6) {
+                Text("🔥 FEVER TIME 🔥")
+                    .font(.title2.bold())
+                    .foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.25), radius: 4)
+
+                Text("x\(String(format: "%.1f", multiplier))")
+                    .font(.headline.bold())
+                    .foregroundStyle(.yellow)
+
+                if timeRemaining > 0 {
+                    Text("\(timeRemaining)秒")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.9))
+                }
+            }
+            .scaleEffect(pulse ? 1.03 : 0.97)
+            .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: pulse)
+        }
+        .allowsHitTesting(false)
+        .onAppear {
+            pulse = true
+        }
+    }
+}
+
 // MARK: - パーティクルビュー
 
 struct ParticleView: View {
@@ -325,6 +374,175 @@ private struct TrickRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+// MARK: - ドーパミンショップ
+
+struct DopamineShopView: View {
+    var gameState: GameState
+    @Environment(\.dismiss) private var dismiss
+    @State private var alertMessage = ""
+    @State private var showAlert = false
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section("所持") {
+                    statRow(title: "コイン", value: formattedCoins, emoji: "💰")
+                    statRow(title: "ジェム", value: "\(gameState.gems)", emoji: "💎")
+                    statRow(title: "チケット", value: "\(gameState.feverTickets)", emoji: "🎟️")
+
+                    if gameState.isSupporter {
+                        HStack {
+                            Label("サポーター", systemImage: "star.fill")
+                                .foregroundStyle(.orange)
+                            Spacer()
+                            Text("有効")
+                                .foregroundStyle(.green)
+                        }
+                    }
+                }
+
+                Section("⚡️ フィーバー交換") {
+                    ForEach(FeverExchange.all) { exchange in
+                        Button {
+                            purchaseExchange(exchange)
+                        } label: {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(exchange.name)
+                                        .font(.headline)
+                                    Text(exchange.description)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+
+                                Spacer()
+
+                                VStack(alignment: .trailing, spacing: 4) {
+                                    Text("💎 \(exchange.gemCost)")
+                                        .font(.subheadline.bold())
+                                    if exchange.tickets > 0 {
+                                        Text("🎟️ +\(exchange.tickets)")
+                                            .font(.caption2)
+                                            .foregroundStyle(.orange)
+                                    } else {
+                                        Text("⚡️ +\(Int(exchange.dopamineBonus))")
+                                            .font(.caption2)
+                                            .foregroundStyle(.pink)
+                                    }
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .disabled(gameState.gems < exchange.gemCost)
+                    }
+                } footer: {
+                    Text("💎はサポーターパックで入手できます")
+                }
+
+                Section("💎 サポーターパック") {
+                    ForEach(SupporterPack.all) { pack in
+                        Button {
+                            purchasePack(pack)
+                        } label: {
+                            HStack(spacing: 12) {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    HStack(spacing: 6) {
+                                        Text(pack.name)
+                                            .font(.headline)
+                                        if pack.isBestValue {
+                                            Text("おすすめ")
+                                                .font(.caption.bold())
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .background(Color.orange.opacity(0.2))
+                                                .clipShape(Capsule())
+                                        }
+                                    }
+                                    Text(pack.note)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+
+                                Spacer()
+
+                                VStack(alignment: .trailing, spacing: 4) {
+                                    Text(pack.priceLabel)
+                                        .font(.subheadline.bold())
+                                    Text("💎 +\(pack.gems) / 🎟️ +\(pack.tickets)")
+                                        .font(.caption2)
+                                        .foregroundStyle(.orange)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+                } footer: {
+                    Text("※ 価格表示はモックです（StoreKit未接続）")
+                }
+
+                Section("サポーター特典") {
+                    Text("・コイン獲得 +10%")
+                    Text("・フィーバー倍率アップ")
+                    Text("・フィーバー時間 +5秒")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+            .navigationTitle("ドーパミンショップ")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+            }
+            .alert("ショップ", isPresented: $showAlert) {
+                Button("OK") { }
+            } message: {
+                Text(alertMessage)
+            }
+        }
+    }
+
+    private func statRow(title: String, value: String, emoji: String) -> some View {
+        HStack {
+            Text(emoji)
+            Text(title)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Text(value)
+                .font(.headline)
+        }
+    }
+
+    private var formattedCoins: String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.groupingSeparator = ","
+        return formatter.string(from: NSNumber(value: Int(gameState.coins))) ?? "\(Int(gameState.coins))"
+    }
+
+    private func purchasePack(_ pack: SupporterPack) {
+        gameState.purchaseSupporterPack(pack)
+        alertMessage = "購入完了: \(pack.name)"
+        showAlert = true
+        let generator = UINotificationFeedbackGenerator()
+        generator.notificationOccurred(.success)
+    }
+
+    private func purchaseExchange(_ exchange: FeverExchange) {
+        if gameState.purchaseFeverExchange(exchange) {
+            alertMessage = "交換完了: \(exchange.name)"
+            let generator = UINotificationFeedbackGenerator()
+            generator.notificationOccurred(.success)
+        } else {
+            alertMessage = "💎が足りません"
+            let generator = UINotificationFeedbackGenerator()
+            generator.notificationOccurred(.error)
+        }
+        showAlert = true
     }
 }
 

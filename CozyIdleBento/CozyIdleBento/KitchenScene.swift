@@ -1018,11 +1018,13 @@ final class KitchenScene: SKScene {
     override func update(_ currentTime: TimeInterval) {
         // バフ中のキラキラ
         let isAnyBoostActive = gameState?.isBuffActive == true || gameState?.isTreatBoostActive == true
-        if isAnyBoostActive {
+        let isFeverActive = gameState?.isFeverActive == true
+        if isAnyBoostActive || isFeverActive {
             sparkleTimer += 1.0 / 60.0
-            if sparkleTimer > 0.15 { // おやつブーストは派手に
+            let interval = isFeverActive ? 0.08 : 0.15
+            if sparkleTimer > interval {
                 sparkleTimer = 0
-                addSparkle()
+                addSparkle(isFever: isFeverActive)
             }
         }
 
@@ -1034,12 +1036,18 @@ final class KitchenScene: SKScene {
         }
     }
 
-    private func addSparkle() {
-        let sparkleColors = [
-            SKColor.yellow,
-            SKColor(red: 1.0, green: 0.85, blue: 0.3, alpha: 1.0),
-            SKColor(red: 1.0, green: 0.7, blue: 0.8, alpha: 1.0),
-        ]
+    private func addSparkle(isFever: Bool) {
+        let sparkleColors = isFever
+            ? [
+                SKColor(red: 1.0, green: 0.8, blue: 0.2, alpha: 1.0),
+                SKColor(red: 1.0, green: 0.5, blue: 0.7, alpha: 1.0),
+                SKColor(red: 0.6, green: 0.8, blue: 1.0, alpha: 1.0),
+            ]
+            : [
+                SKColor.yellow,
+                SKColor(red: 1.0, green: 0.85, blue: 0.3, alpha: 1.0),
+                SKColor(red: 1.0, green: 0.7, blue: 0.8, alpha: 1.0),
+            ]
         let sparkle = SKShapeNode(circleOfRadius: CGFloat.random(in: 2...4))
         sparkle.fillColor = sparkleColors.randomElement() ?? .yellow
         sparkle.strokeColor = .clear
