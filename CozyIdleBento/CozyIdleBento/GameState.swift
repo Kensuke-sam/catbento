@@ -140,6 +140,7 @@ final class GameState {
         buffEndTime = .distantPast
         isBGMEnabled = true
         isSEEnabled = true
+        pendingOfflineEarnings = 0
         persistIfNeeded(force: true)
     }
 
