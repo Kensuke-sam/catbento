@@ -35,6 +35,8 @@ final class GameState {
         didSet { markDirty() }
     }
 
+    @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var lastTickAt: Date?
     @ObservationIgnored private var needsPersist = false
     @ObservationIgnored private var lastPersistAt: Date = .distantPast
     @ObservationIgnored private let persistInterval: TimeInterval = 10
@@ -93,6 +95,32 @@ final class GameState {
 
         self.isBGMEnabled = ud.object(forKey: "isBGMEnabled") == nil ? true : ud.bool(forKey: "isBGMEnabled")
         self.isSEEnabled = ud.object(forKey: "isSEEnabled") == nil ? true : ud.bool(forKey: "isSEEnabled")
+    }
+
+    // MARK: - Game Loop
+
+    func startTicking() {
+        guard timer == nil else { return }
+        lastTickAt = Date()
+        let newTimer = Timer(timeInterval: 1.0, repeats: true) { [weak self] _ in
+            self?.handleTick()
+        }
+        RunLoop.main.add(newTimer, forMode: .common)
+        timer = newTimer
+    }
+
+    func stopTicking() {
+        timer?.invalidate()
+        timer = nil
+        lastTickAt = nil
+    }
+
+    private func handleTick() {
+        let now = Date()
+        let delta = lastTickAt.map { now.timeIntervalSince($0) } ?? 1.0
+        lastTickAt = now
+        tick(delta: delta)
+        persistIfNeeded()
     }
 
     // MARK: - Actions

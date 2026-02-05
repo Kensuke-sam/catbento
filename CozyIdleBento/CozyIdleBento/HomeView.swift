@@ -3,14 +3,7 @@ import SpriteKit
 
 struct HomeView: View {
     var gameState: GameState
-    @State private var timer: Timer?
-
-    private var scene: KitchenScene {
-        let scene = KitchenScene(size: CGSize(width: 400, height: 400))
-        scene.scaleMode = .aspectFill
-        scene.gameState = gameState
-        return scene
-    }
+    @State private var scene: KitchenScene?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,10 +25,12 @@ struct HomeView: View {
                     .foregroundStyle(.orange)
             }
 
-            SpriteView(scene: scene)
-                .frame(height: 400)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-                .padding(.horizontal)
+            if let scene {
+                SpriteView(scene: scene)
+                    .frame(height: 400)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal)
+            }
 
             Text("キッチンをタップしてブースト!")
                 .font(.caption)
@@ -53,16 +48,18 @@ struct HomeView: View {
                 gameState.pendingOfflineEarnings = 0
             }
         } message: {
-            Text("留守の間に猫が \(Int(gameState.pendingOfflineEarnings)) コイン稼ぎました!")
+            Text("留守の間に猫が \(Int(gameState.pendingOfflineEarnings)) コイン稼ぎました!\n(最大8時間分)")
         }
         .onAppear {
-            timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
-                gameState.tick(delta: 1.0)
+            if scene == nil {
+                let newScene = KitchenScene(size: CGSize(width: 400, height: 400))
+                newScene.scaleMode = .aspectFill
+                newScene.gameState = gameState
+                scene = newScene
             }
         }
-        .onDisappear {
-            timer?.invalidate()
-            timer = nil
+        .onChange(of: gameState.selectedCat) { _, _ in
+            scene?.refreshCat()
         }
     }
 }
