@@ -35,6 +35,24 @@ final class GameState {
         didSet { markDirty() }
     }
 
+    // MARK: - 親密度システム
+    var affinity: Double {
+        didSet { markDirty() }
+    }
+
+    var petCount: Int {
+        didSet { markDirty() }
+    }
+
+    // おやつブースト（撫でるより強力）
+    var treatBoostEndTime: Date = .distantPast
+
+    var isTreatBoostActive: Bool {
+        Date() < treatBoostEndTime
+    }
+
+    var treatBoostMultiplier: Double = 1.0
+
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastTickAt: Date?
     @ObservationIgnored private var needsPersist = false
@@ -66,8 +84,25 @@ final class GameState {
     }
 
     var currentRate: Double {
-        let base = baseRate * (1.0 + 0.15 * Double(kitchenLevel)) * catMultiplier * boxMultiplier * ingredientMultiplier
-        return isBuffActive ? base * 1.5 : base
+        var base = baseRate * (1.0 + 0.15 * Double(kitchenLevel)) * catMultiplier * boxMultiplier * ingredientMultiplier
+        // 親密度ボーナス（最大+50%）
+        let affinityBonus = 1.0 + min(affinity / 200.0, 0.5)
+        base *= affinityBonus
+        // バフ適用
+        if isTreatBoostActive {
+            base *= treatBoostMultiplier
+        } else if isBuffActive {
+            base *= 1.5
+        }
+        return base
+    }
+
+    var affinityLevel: Int {
+        Int(affinity / 10) // 10ポイントで1レベル
+    }
+
+    var nextAffinityThreshold: Double {
+        Double((affinityLevel + 1) * 10)
     }
 
     var upgradeCost: Double {
@@ -95,6 +130,10 @@ final class GameState {
 
         self.isBGMEnabled = ud.object(forKey: "isBGMEnabled") == nil ? true : ud.bool(forKey: "isBGMEnabled")
         self.isSEEnabled = ud.object(forKey: "isSEEnabled") == nil ? true : ud.bool(forKey: "isSEEnabled")
+
+        // 親密度（新規追加）
+        self.affinity = max(0, ud.double(forKey: "affinity"))
+        self.petCount = max(0, ud.integer(forKey: "petCount"))
     }
 
     // MARK: - Game Loop
@@ -133,6 +172,27 @@ final class GameState {
         buffEndTime = Date().addingTimeInterval(10)
     }
 
+    // MARK: - 猫との触れ合い
+
+    /// 猫を撫でた時に呼ばれる
+    func petCat() {
+        petCount += 1
+        // 撫でるごとに親密度+0.5
+        affinity += 0.5
+        // 一度に撫ですぎを防ぐ（親密度は蓄積される）
+    }
+
+    /// おやつを与える
+    func giveTreat(type: TreatType) -> Bool {
+        guard coins >= type.cost else { return false }
+        coins -= type.cost
+        affinity += type.affinityBonus
+        treatBoostMultiplier = type.multiplier
+        treatBoostEndTime = Date().addingTimeInterval(type.duration)
+        persistIfNeeded(force: true)
+        return true
+    }
+
     func purchaseUpgrade() -> Bool {
         guard coins >= upgradeCost else { return false }
         coins -= upgradeCost
@@ -169,6 +229,10 @@ final class GameState {
         isBGMEnabled = true
         isSEEnabled = true
         pendingOfflineEarnings = 0
+        affinity = 0
+        petCount = 0
+        treatBoostEndTime = .distantPast
+        treatBoostMultiplier = 1.0
         persistIfNeeded(force: true)
     }
 
@@ -190,7 +254,75 @@ final class GameState {
         ud.set(lastActiveAt.timeIntervalSince1970, forKey: "lastActiveAt")
         ud.set(isBGMEnabled, forKey: "isBGMEnabled")
         ud.set(isSEEnabled, forKey: "isSEEnabled")
+        ud.set(affinity, forKey: "affinity")
+        ud.set(petCount, forKey: "petCount")
         needsPersist = false
         lastPersistAt = now
+    }
+}
+
+// MARK: - おやつの種類
+
+enum TreatType: String, CaseIterable, Identifiable {
+    case matatabi = "matatabi"      // またたび
+    case katsuobushi = "katsuobushi" // かつお節
+    case chururu = "chururu"         // ちゅーる
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .matatabi: return "またたび"
+        case .katsuobushi: return "高級かつお節"
+        case .chururu: return "ちゅーる"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .matatabi: return "🌿"
+        case .katsuobushi: return "🐟"
+        case .chururu: return "🧴"
+        }
+    }
+
+    var cost: Double {
+        switch self {
+        case .matatabi: return 50
+        case .katsuobushi: return 150
+        case .chururu: return 300
+        }
+    }
+
+    var multiplier: Double {
+        switch self {
+        case .matatabi: return 2.0      // +100%
+        case .katsuobushi: return 3.0   // +200%
+        case .chururu: return 5.0       // +400%
+        }
+    }
+
+    var duration: TimeInterval {
+        switch self {
+        case .matatabi: return 30       // 30秒
+        case .katsuobushi: return 60    // 1分
+        case .chururu: return 120       // 2分
+        }
+    }
+
+    var affinityBonus: Double {
+        switch self {
+        case .matatabi: return 2
+        case .katsuobushi: return 5
+        case .chururu: return 10
+        }
+    }
+
+    var description: String {
+        switch self {
+        case .matatabi: return "\(Int(duration))秒間 x\(Int(multiplier))"
+        case .katsuobushi: return "\(Int(duration))秒間 x\(Int(multiplier))"
+        case .chururu: return "\(Int(duration))秒間 x\(Int(multiplier))"
+        }
     }
 }

@@ -5,7 +5,9 @@ struct HomeView: View {
     var gameState: GameState
     @State private var scene: KitchenScene?
     @State private var buffTimeRemaining: Int = 0
+    @State private var treatBoostTimeRemaining: Int = 0
     @State private var buffTimer: Timer?
+    @State private var showTreatSheet = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -17,47 +19,114 @@ struct HomeView: View {
                     .font(.title2.bold())
                     .contentTransition(.numericText())
             }
-            .padding()
+            .padding(.top)
+            .padding(.bottom, 4)
 
             // レート表示
             Text(String(format: "%.1f コイン/秒", gameState.currentRate))
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            // バフ表示
-            if gameState.isBuffActive {
-                HStack(spacing: 4) {
-                    Image(systemName: "flame.fill")
-                        .foregroundStyle(.orange)
-                    Text("ブースト中!")
-                        .font(.caption.bold())
-                        .foregroundStyle(.orange)
-                    if buffTimeRemaining > 0 {
-                        Text("(\(buffTimeRemaining)秒)")
-                            .font(.caption)
-                            .foregroundStyle(.orange.opacity(0.8))
+            // 親密度バー
+            HStack(spacing: 8) {
+                Image(systemName: "heart.fill")
+                    .foregroundStyle(.pink)
+                    .font(.caption)
+
+                // プログレスバー
+                GeometryReader { geo in
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(Color.pink.opacity(0.2))
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [.pink, .red],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
+                            )
+                            .frame(width: geo.size.width * affinityProgress)
+                            .animation(.easeOut(duration: 0.3), value: gameState.affinity)
                     }
                 }
-                .padding(.vertical, 4)
-                .padding(.horizontal, 12)
-                .background(Color.orange.opacity(0.15))
-                .clipShape(Capsule())
+                .frame(height: 8)
+
+                Text("Lv.\(gameState.affinityLevel)")
+                    .font(.caption.bold())
+                    .foregroundStyle(.pink)
             }
+            .padding(.horizontal, 40)
+            .padding(.top, 8)
+
+            // ブースト表示
+            HStack(spacing: 8) {
+                // タップブースト
+                if gameState.isBuffActive {
+                    boostBadge(
+                        icon: "flame.fill",
+                        text: "x1.5",
+                        time: buffTimeRemaining,
+                        color: .orange
+                    )
+                }
+
+                // おやつブースト
+                if gameState.isTreatBoostActive {
+                    boostBadge(
+                        icon: "sparkles",
+                        text: "x\(Int(gameState.treatBoostMultiplier))",
+                        time: treatBoostTimeRemaining,
+                        color: .purple
+                    )
+                }
+            }
+            .padding(.top, 6)
 
             // ゲームシーン
             if let scene {
                 SpriteView(scene: scene)
-                    .frame(height: 400)
+                    .frame(height: 340)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .padding(.horizontal)
+                    .padding(.top, 8)
             }
 
-            Text("キッチンをタップしてブースト!")
+            // ヒント
+            Text("🐱 猫を撫でて親密度UP!")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-                .padding(.top, 8)
+                .padding(.top, 6)
+
+            // おやつボタン
+            Button {
+                showTreatSheet = true
+            } label: {
+                HStack {
+                    Text("🍖")
+                    Text("おやつをあげる")
+                        .font(.subheadline.bold())
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+                .background(
+                    LinearGradient(
+                        colors: [.pink, .orange],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                )
+                .foregroundStyle(.white)
+                .clipShape(Capsule())
+                .shadow(color: .pink.opacity(0.3), radius: 4, y: 2)
+            }
+            .padding(.top, 8)
 
             Spacer()
+        }
+        .sheet(isPresented: $showTreatSheet) {
+            TreatShopSheet(gameState: gameState)
+                .presentationDetents([.medium])
         }
         .alert("おかえりなさい!",
                isPresented: .init(
@@ -87,17 +156,44 @@ struct HomeView: View {
             scene?.refreshCat()
         }
         .onChange(of: gameState.isBuffActive) { _, isActive in
-            if isActive {
-                startBuffTimer()
-            }
+            if isActive { startBuffTimer() }
+        }
+        .onChange(of: gameState.isTreatBoostActive) { _, isActive in
+            if isActive { startBuffTimer() }
         }
     }
+
+    // MARK: - Helpers
 
     private var formattedCoins: String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.groupingSeparator = ","
         return formatter.string(from: NSNumber(value: Int(gameState.coins))) ?? "\(Int(gameState.coins))"
+    }
+
+    private var affinityProgress: Double {
+        let current = gameState.affinity.truncatingRemainder(dividingBy: 10)
+        return min(max(current / 10.0, 0), 1)
+    }
+
+    @ViewBuilder
+    private func boostBadge(icon: String, text: String, time: Int, color: Color) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+            Text(text)
+                .font(.caption.bold())
+            if time > 0 {
+                Text("(\(time)秒)")
+                    .font(.caption2)
+                    .opacity(0.8)
+            }
+        }
+        .foregroundStyle(color)
+        .padding(.vertical, 4)
+        .padding(.horizontal, 10)
+        .background(color.opacity(0.15))
+        .clipShape(Capsule())
     }
 
     private func startBuffTimer() {
@@ -109,11 +205,103 @@ struct HomeView: View {
     }
 
     private func updateBuffTime() {
-        let remaining = gameState.buffEndTime.timeIntervalSince(Date())
-        buffTimeRemaining = max(0, Int(remaining))
-        if remaining <= 0 {
+        buffTimeRemaining = max(0, Int(gameState.buffEndTime.timeIntervalSince(Date())))
+        treatBoostTimeRemaining = max(0, Int(gameState.treatBoostEndTime.timeIntervalSince(Date())))
+
+        if buffTimeRemaining <= 0 && treatBoostTimeRemaining <= 0 {
             buffTimer?.invalidate()
             buffTimer = nil
+        }
+    }
+}
+
+// MARK: - おやつショップシート
+
+struct TreatShopSheet: View {
+    var gameState: GameState
+    @Environment(\.dismiss) private var dismiss
+    @State private var purchaseSuccess = false
+    @State private var purchasedTreat: TreatType?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(TreatType.allCases) { treat in
+                        Button {
+                            if gameState.giveTreat(type: treat) {
+                                purchasedTreat = treat
+                                purchaseSuccess = true
+                                let generator = UINotificationFeedbackGenerator()
+                                generator.notificationOccurred(.success)
+
+                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                                    dismiss()
+                                }
+                            } else {
+                                let generator = UINotificationFeedbackGenerator()
+                                generator.notificationOccurred(.error)
+                            }
+                        } label: {
+                            HStack {
+                                Text(treat.icon)
+                                    .font(.title)
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(treat.name)
+                                        .font(.headline)
+                                        .foregroundStyle(.primary)
+                                    Text(treat.description)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+
+                                Spacer()
+
+                                VStack(alignment: .trailing, spacing: 2) {
+                                    Text("\(Int(treat.cost))")
+                                        .font(.subheadline.bold())
+                                        .foregroundStyle(
+                                            gameState.coins >= treat.cost ? .blue : .gray
+                                        )
+                                    Text("コイン")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                        .disabled(gameState.coins < treat.cost)
+                    }
+                } header: {
+                    Text("猫が喜ぶおやつ")
+                } footer: {
+                    Text("おやつをあげると収益がアップ＆親密度が上がります")
+                }
+            }
+            .navigationTitle("🍖 おやつ")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("閉じる") { dismiss() }
+                }
+            }
+            .overlay {
+                if purchaseSuccess, let treat = purchasedTreat {
+                    VStack {
+                        Text(treat.icon)
+                            .font(.system(size: 60))
+                        Text("あげた!")
+                            .font(.headline)
+                            .foregroundStyle(.pink)
+                    }
+                    .padding(30)
+                    .background(.ultraThinMaterial)
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .transition(.scale.combined(with: .opacity))
+                }
+            }
+            .animation(.spring(response: 0.3), value: purchaseSuccess)
         }
     }
 }

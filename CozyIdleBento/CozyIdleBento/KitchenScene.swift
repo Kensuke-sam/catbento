@@ -12,6 +12,13 @@ final class KitchenScene: SKScene {
     private var sparkleTimer: TimeInterval = 0
     private var blinkTimer: TimeInterval = 0
 
+    // 撫でる機能
+    private var isPetting = false
+    private var petStartLocation: CGPoint?
+    private var petDistance: CGFloat = 0
+    private var lastPetTime: Date = .distantPast
+    private var petHeartTimer: TimeInterval = 0
+
     // 茶色いアウトライン（イラスト風）
     private let outlineColor = SKColor(red: 0.35, green: 0.22, blue: 0.18, alpha: 1.0)
     private let catLineWidth: CGFloat = 3.5
@@ -811,15 +818,161 @@ final class KitchenScene: SKScene {
         steam.run(SKAction.sequence([group, SKAction.removeFromParent()]))
     }
 
-    // MARK: - タップ
+    // MARK: - タップ・撫でる
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        gameState?.activateBuff()
-        showTapEffect(at: touches.first?.location(in: self) ?? catNode.position)
-        showCatReaction()
+        guard let touch = touches.first else { return }
+        let location = touch.location(in: self)
+
+        // 猫の範囲内かチェック
+        let catBounds = CGRect(
+            x: catNode.position.x - 60,
+            y: catNode.position.y - 70,
+            width: 120,
+            height: 140
+        )
+
+        if catBounds.contains(location) {
+            isPetting = true
+            petStartLocation = location
+            petDistance = 0
+        } else {
+            // 猫以外をタップ→従来のブースト
+            gameState?.activateBuff()
+            showTapEffect(at: location)
+        }
 
         let generator = UIImpactFeedbackGenerator(style: .light)
         generator.impactOccurred()
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        guard isPetting, let touch = touches.first, let startLoc = petStartLocation else { return }
+        let location = touch.location(in: self)
+
+        // 移動距離を累積
+        petDistance += abs(location.x - startLoc.x) + abs(location.y - startLoc.y)
+        petStartLocation = location
+
+        // 一定距離で「撫でた」と判定
+        if petDistance > 30 {
+            petDistance = 0
+            performPet()
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        if isPetting && petDistance < 10 {
+            // 短いタップだった場合はブースト
+            gameState?.activateBuff()
+            showCatReaction()
+        }
+        isPetting = false
+        petStartLocation = nil
+        petDistance = 0
+        showNormalEyes()
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        isPetting = false
+        petStartLocation = nil
+        petDistance = 0
+        showNormalEyes()
+    }
+
+    // MARK: - 撫でる
+
+    private func performPet() {
+        // 連続撫でを制限（0.1秒に1回）
+        let now = Date()
+        guard now.timeIntervalSince(lastPetTime) > 0.1 else { return }
+        lastPetTime = now
+
+        // GameStateに通知
+        gameState?.petCat()
+
+        // うっとり目に
+        showHappyEyes()
+
+        // 触覚フィードバック
+        let generator = UIImpactFeedbackGenerator(style: .soft)
+        generator.impactOccurred()
+
+        // ハートを射出
+        addPetHeart()
+
+        // 時々ゴロゴロ表示
+        if Int.random(in: 0...3) == 0 {
+            showPurrEffect()
+        }
+
+        // 気持ちよさそうに揺れる
+        let sway = SKAction.sequence([
+            SKAction.rotate(byAngle: 0.03, duration: 0.1),
+            SKAction.rotate(byAngle: -0.06, duration: 0.2),
+            SKAction.rotate(byAngle: 0.03, duration: 0.1),
+        ])
+        catNode.run(sway)
+    }
+
+    private func showHappyEyes() {
+        // 目を細める（幸せそうに）
+        leftEyeNode?.yScale = 0.3
+        rightEyeNode?.yScale = 0.3
+    }
+
+    private func showNormalEyes() {
+        // 通常の目に戻す
+        let restore = SKAction.scaleY(to: 1.0, duration: 0.2)
+        leftEyeNode?.run(restore)
+        rightEyeNode?.run(restore)
+    }
+
+    private func addPetHeart() {
+        let hearts = ["❤️", "💕", "💗", "💖", "🧡"]
+        let heart = SKLabelNode(text: hearts.randomElement())
+        heart.fontSize = CGFloat.random(in: 16...24)
+        heart.position = CGPoint(
+            x: catNode.position.x + CGFloat.random(in: -30...30),
+            y: catNode.position.y + CGFloat.random(in: 40...70)
+        )
+        heart.zPosition = 100
+        addChild(heart)
+
+        let rise = SKAction.moveBy(x: CGFloat.random(in: -20...20), y: 50, duration: 0.8)
+        let fade = SKAction.fadeOut(withDuration: 0.8)
+        let wiggle = SKAction.sequence([
+            SKAction.rotate(byAngle: 0.2, duration: 0.1),
+            SKAction.rotate(byAngle: -0.4, duration: 0.2),
+            SKAction.rotate(byAngle: 0.2, duration: 0.1),
+        ])
+        heart.run(SKAction.sequence([
+            SKAction.group([rise, fade, SKAction.repeatForever(wiggle)]),
+            SKAction.removeFromParent()
+        ]))
+    }
+
+    private func showPurrEffect() {
+        let purr = SKLabelNode(text: "ゴロゴロ♪")
+        purr.fontSize = 14
+        purr.fontName = "HiraginoSans-W6"
+        purr.fontColor = SKColor(red: 1.0, green: 0.6, blue: 0.7, alpha: 1.0)
+        purr.position = CGPoint(
+            x: catNode.position.x + 50,
+            y: catNode.position.y + 20
+        )
+        purr.zPosition = 100
+        addChild(purr)
+
+        let fadeInOut = SKAction.sequence([
+            SKAction.fadeIn(withDuration: 0.2),
+            SKAction.wait(forDuration: 0.8),
+            SKAction.fadeOut(withDuration: 0.3),
+            SKAction.removeFromParent()
+        ])
+        let float = SKAction.moveBy(x: 10, y: 15, duration: 1.3)
+        purr.alpha = 0
+        purr.run(SKAction.group([fadeInOut, float]))
     }
 
     private func showTapEffect(at position: CGPoint) {
@@ -864,9 +1017,10 @@ final class KitchenScene: SKScene {
 
     override func update(_ currentTime: TimeInterval) {
         // バフ中のキラキラ
-        if gameState?.isBuffActive == true {
+        let isAnyBoostActive = gameState?.isBuffActive == true || gameState?.isTreatBoostActive == true
+        if isAnyBoostActive {
             sparkleTimer += 1.0 / 60.0
-            if sparkleTimer > 0.25 {
+            if sparkleTimer > 0.15 { // おやつブーストは派手に
                 sparkleTimer = 0
                 addSparkle()
             }
