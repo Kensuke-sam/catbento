@@ -1,6 +1,6 @@
 ---
 name: ubuntu-ops-safe
-description: Ubuntu運用の安全チェックと変更手順を提示する。
+description: Ubuntu運用や設定変更前の安全チェックをしたいときに使う。
 ---
 
 # 目的

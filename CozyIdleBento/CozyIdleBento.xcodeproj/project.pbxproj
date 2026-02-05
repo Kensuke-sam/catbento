@@ -19,6 +19,10 @@
 		C1000006000000000000001 /* KitchenScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1000005000000000000001 /* KitchenScene.swift */; };
 		D1000002000000000000001 /* GachaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000001000000000000001 /* GachaView.swift */; };
 		D1000004000000000000001 /* LoginBonusSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1000003000000000000001 /* LoginBonusSheet.swift */; };
+		E1000002000000000000001 /* CatSystems.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000001000000000000001 /* CatSystems.swift */; };
+		E1000004000000000000001 /* MiniGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000003000000000000001 /* MiniGameView.swift */; };
+		E1000006000000000000001 /* AchievementsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000005000000000000001 /* AchievementsView.swift */; };
+		E1000008000000000000001 /* CatMoodView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000007000000000000001 /* CatMoodView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -35,6 +39,10 @@
 		C1000005000000000000001 /* KitchenScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KitchenScene.swift; sourceTree = "<group>"; };
 		D1000001000000000000001 /* GachaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GachaView.swift; sourceTree = "<group>"; };
 		D1000003000000000000001 /* LoginBonusSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginBonusSheet.swift; sourceTree = "<group>"; };
+		E1000001000000000000001 /* CatSystems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatSystems.swift; sourceTree = "<group>"; };
+		E1000003000000000000001 /* MiniGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniGameView.swift; sourceTree = "<group>"; };
+		E1000005000000000000001 /* AchievementsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AchievementsView.swift; sourceTree = "<group>"; };
+		E1000007000000000000001 /* CatMoodView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatMoodView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -70,6 +78,10 @@
 				C1000005000000000000001 /* KitchenScene.swift */,
 				D1000001000000000000001 /* GachaView.swift */,
 				D1000003000000000000001 /* LoginBonusSheet.swift */,
+				E1000001000000000000001 /* CatSystems.swift */,
+				E1000003000000000000001 /* MiniGameView.swift */,
+				E1000005000000000000001 /* AchievementsView.swift */,
+				E1000007000000000000001 /* CatMoodView.swift */,
 				A1000006000000000000001 /* Assets.xcassets */,
 			);
 			path = CozyIdleBento;
@@ -161,8 +173,12 @@
 				C1000002000000000000001 /* GameState.swift in Sources */,
 				C1000004000000000000001 /* CatalogData.swift in Sources */,
 				C1000006000000000000001 /* KitchenScene.swift in Sources */,
-				D1000002000000000000001 /* GachaView.swift in Sources */,
+			D1000002000000000000001 /* GachaView.swift in Sources */,
 				D1000004000000000000001 /* LoginBonusSheet.swift in Sources */,
+				E1000002000000000000001 /* CatSystems.swift in Sources */,
+				E1000004000000000000001 /* MiniGameView.swift in Sources */,
+				E1000006000000000000001 /* AchievementsView.swift in Sources */,
+				E1000008000000000000001 /* CatMoodView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

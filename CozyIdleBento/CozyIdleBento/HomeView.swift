@@ -84,13 +84,18 @@ struct HomeView: View {
             }
             .padding(.top, 6)
 
+            // 猫の気分表示
+            CatMoodView(gameState: gameState)
+                .padding(.horizontal)
+                .padding(.top, 4)
+
             // ゲームシーン
             if let scene {
                 SpriteView(scene: scene)
-                    .frame(height: 340)
+                    .frame(height: 300)
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .padding(.horizontal)
-                    .padding(.top, 8)
+                    .padding(.top, 4)
             }
 
             // ヒント

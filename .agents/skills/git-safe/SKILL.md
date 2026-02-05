@@ -1,6 +1,6 @@
 ---
 name: git-safe
-description: Git操作を安全に進めるための手順とチェックを提示する。
+description: Git操作やPR前に安全手順を確認したいときに使う。
 ---
 
 # 目的

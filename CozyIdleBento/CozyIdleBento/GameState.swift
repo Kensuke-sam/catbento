@@ -82,6 +82,37 @@ final class GameState {
         !Calendar.current.isDateInToday(lastLoginDate)
     }
 
+    // MARK: - 猫の気分システム
+    var catMood: CatMood = .happy
+    var lastMoodChange: Date = Date()
+    var moodEnergy: Double = 100.0  // 0-100
+
+    var selectedCostume: String {
+        didSet { markDirty() }
+    }
+
+    var unlockedCostumes: Set<String> {
+        didSet { markDirty() }
+    }
+
+    // MARK: - 実績トラッキング
+    var gachaCount: Int {
+        didSet { markDirty() }
+    }
+
+    var treatCount: Int {
+        didSet { markDirty() }
+    }
+
+    var achievedIds: Set<String> {
+        didSet { markDirty() }
+    }
+
+    // ミニゲーム
+    var miniGameHighScore: Int {
+        didSet { markDirty() }
+    }
+
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastTickAt: Date?
     @ObservationIgnored private var needsPersist = false
@@ -117,6 +148,12 @@ final class GameState {
         // 親密度ボーナス（最大+50%）
         let affinityBonus = 1.0 + min(affinity / 200.0, 0.5)
         base *= affinityBonus
+        // 気分ボーナス
+        base *= catMood.rateModifier
+        // コスチュームボーナス
+        if let costume = Costume.all.first(where: { $0.id == selectedCostume }) {
+            base *= (1.0 + costume.rateBonus)
+        }
         // バフ適用
         if isTreatBoostActive {
             base *= treatBoostMultiplier
@@ -175,6 +212,20 @@ final class GameState {
         self.lastLoginDate = loginTs > 0 ? Date(timeIntervalSince1970: loginTs) : .distantPast
 
         self.loginStreak = max(0, ud.integer(forKey: "loginStreak"))
+
+        // コスチューム
+        self.selectedCostume = ud.string(forKey: "selectedCostume") ?? "chef_hat"
+        let costumeArray = ud.stringArray(forKey: "unlockedCostumes") ?? ["chef_hat", "none"]
+        self.unlockedCostumes = Set(costumeArray)
+
+        // 実績トラッキング
+        self.gachaCount = max(0, ud.integer(forKey: "gachaCount"))
+        self.treatCount = max(0, ud.integer(forKey: "treatCount"))
+        let achievedArray = ud.stringArray(forKey: "achievedIds") ?? []
+        self.achievedIds = Set(achievedArray)
+
+        // ミニゲーム
+        self.miniGameHighScore = max(0, ud.integer(forKey: "miniGameHighScore"))
     }
 
     // MARK: - Game Loop
@@ -230,6 +281,8 @@ final class GameState {
         affinity += type.affinityBonus
         treatBoostMultiplier = type.multiplier
         treatBoostEndTime = Date().addingTimeInterval(type.duration)
+        treatCount += 1
+        boostMood(amount: 30)  // おやつで気分アップ
         persistIfNeeded(force: true)
         return true
     }
@@ -242,6 +295,8 @@ final class GameState {
         lastGachaDate = Date()
         let result = CatalogData.rollGacha()
         unlockedCats.insert(result.id)
+        gachaCount += 1
+        boostMood(amount: 20)  // ガチャで気分アップ
         persistIfNeeded(force: true)
         return result
     }
@@ -253,6 +308,8 @@ final class GameState {
         coins -= cost
         let result = CatalogData.rollGacha()
         unlockedCats.insert(result.id)
+        gachaCount += 1
+        boostMood(amount: 20)
         persistIfNeeded(force: true)
         return result
     }
@@ -334,6 +391,14 @@ final class GameState {
         lastLoginDate = .distantPast
         loginStreak = 0
         hasClaimedLoginBonus = false
+        catMood = .happy
+        moodEnergy = 100.0
+        selectedCostume = "chef_hat"
+        unlockedCostumes = Set(["chef_hat", "none"])
+        gachaCount = 0
+        treatCount = 0
+        achievedIds = []
+        miniGameHighScore = 0
         persistIfNeeded(force: true)
     }
 
@@ -361,8 +426,93 @@ final class GameState {
         ud.set(lastGachaDate.timeIntervalSince1970, forKey: "lastGachaDate")
         ud.set(lastLoginDate.timeIntervalSince1970, forKey: "lastLoginDate")
         ud.set(loginStreak, forKey: "loginStreak")
+        ud.set(selectedCostume, forKey: "selectedCostume")
+        ud.set(Array(unlockedCostumes), forKey: "unlockedCostumes")
+        ud.set(gachaCount, forKey: "gachaCount")
+        ud.set(treatCount, forKey: "treatCount")
+        ud.set(Array(achievedIds), forKey: "achievedIds")
+        ud.set(miniGameHighScore, forKey: "miniGameHighScore")
         needsPersist = false
         lastPersistAt = now
+    }
+
+    // MARK: - 気分更新
+
+    func updateMood() {
+        let hoursSinceLastActive = Date().timeIntervalSince(lastMoodChange) / 3600
+
+        // 時間経過でエネルギー減少
+        moodEnergy = max(0, moodEnergy - hoursSinceLastActive * 5)
+
+        // エネルギーに応じて気分変化
+        if moodEnergy < 20 {
+            catMood = .hungry
+        } else if moodEnergy < 40 {
+            catMood = .sleepy
+        } else if moodEnergy >= 80 {
+            let moods: [CatMood] = [.happy, .playful, .loving]
+            catMood = moods.randomElement() ?? .happy
+        }
+
+        lastMoodChange = Date()
+    }
+
+    func boostMood(amount: Double) {
+        moodEnergy = min(100, moodEnergy + amount)
+        if moodEnergy >= 90 {
+            catMood = .excited
+        } else if moodEnergy >= 60 {
+            catMood = .happy
+        }
+        lastMoodChange = Date()
+    }
+
+    // MARK: - 実績チェック
+
+    func checkAchievements() -> [Achievement] {
+        var newAchievements: [Achievement] = []
+
+        for achievement in Achievement.all {
+            guard !achievedIds.contains(achievement.id) else { continue }
+
+            var achieved = false
+            switch achievement.id {
+            case "pet_10": achieved = petCount >= 10
+            case "pet_100": achieved = petCount >= 100
+            case "pet_1000": achieved = petCount >= 1000
+            case "gacha_first": achieved = gachaCount >= 1
+            case "gacha_10": achieved = gachaCount >= 10
+            case "rare_cat": achieved = unlockedCats.contains(where: { id in
+                CatalogData.cats.first { $0.id == id }?.rarity == .rare ||
+                CatalogData.cats.first { $0.id == id }?.rarity == .superRare ||
+                CatalogData.cats.first { $0.id == id }?.rarity == .legendary
+            })
+            case "legendary": achieved = unlockedCats.contains(where: { id in
+                CatalogData.cats.first { $0.id == id }?.rarity == .legendary
+            })
+            case "cats_5": achieved = unlockedCats.count >= 5
+            case "cats_all": achieved = unlockedCats.count >= CatalogData.cats.count
+            case "login_7": achieved = loginStreak >= 7
+            case "login_30": achieved = loginStreak >= 30
+            case "affinity_10": achieved = affinityLevel >= 10
+            case "affinity_50": achieved = affinityLevel >= 50
+            case "treat_first": achieved = treatCount >= 1
+            case "treat_chururu": achieved = treatCount >= 10
+            default: break
+            }
+
+            if achieved {
+                achievedIds.insert(achievement.id)
+                coins += achievement.reward
+                newAchievements.append(achievement)
+            }
+        }
+
+        if !newAchievements.isEmpty {
+            persistIfNeeded(force: true)
+        }
+
+        return newAchievements
     }
 }
 

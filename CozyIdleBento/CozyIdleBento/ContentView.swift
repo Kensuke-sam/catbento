@@ -10,14 +10,14 @@ struct ContentView: View {
                     Label("ホーム", systemImage: "house.fill")
                 }
 
+            MiniGameView(gameState: gameState)
+                .tabItem {
+                    Label("ゲーム", systemImage: "gamecontroller.fill")
+                }
+
             GachaView(gameState: gameState)
                 .tabItem {
                     Label("ガチャ", systemImage: "sparkles")
-                }
-
-            UpgradeView(gameState: gameState)
-                .tabItem {
-                    Label("強化", systemImage: "arrow.up.circle.fill")
                 }
 
             CollectionView(gameState: gameState)
@@ -25,9 +25,9 @@ struct ContentView: View {
                     Label("図鑑", systemImage: "book.fill")
                 }
 
-            SettingsView(gameState: gameState)
+            AchievementsView(gameState: gameState)
                 .tabItem {
-                    Label("設定", systemImage: "gearshape.fill")
+                    Label("実績", systemImage: "trophy.fill")
                 }
         }
     }

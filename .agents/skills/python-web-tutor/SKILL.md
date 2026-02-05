@@ -1,6 +1,6 @@
 ---
 name: python-web-tutor
-description: Python/HTML/CSS/JSを初心者向けに最小例→解説→ミニ実践で教える。
+description: Python/HTML/CSS/JSを初心者に教えるときに使う（最小例→解説→ミニ実践）。
 ---
 
 # 目的
