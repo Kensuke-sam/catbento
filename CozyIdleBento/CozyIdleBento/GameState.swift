@@ -4,36 +4,40 @@ import Observation
 @Observable
 final class GameState {
     var coins: Double {
-        didSet { UserDefaults.standard.set(coins, forKey: "coins") }
+        didSet { markDirty() }
     }
 
     var kitchenLevel: Int {
-        didSet { UserDefaults.standard.set(kitchenLevel, forKey: "kitchenLevel") }
+        didSet { markDirty() }
     }
 
     var selectedCat: String {
-        didSet { UserDefaults.standard.set(selectedCat, forKey: "selectedCat") }
+        didSet { markDirty() }
     }
 
     var selectedIngredient: String {
-        didSet { UserDefaults.standard.set(selectedIngredient, forKey: "selectedIngredient") }
+        didSet { markDirty() }
     }
 
     var selectedBox: String {
-        didSet { UserDefaults.standard.set(selectedBox, forKey: "selectedBox") }
+        didSet { markDirty() }
     }
 
     var lastActiveAt: Date {
-        didSet { UserDefaults.standard.set(lastActiveAt.timeIntervalSince1970, forKey: "lastActiveAt") }
+        didSet { markDirty() }
     }
 
     var isBGMEnabled: Bool {
-        didSet { UserDefaults.standard.set(isBGMEnabled, forKey: "isBGMEnabled") }
+        didSet { markDirty() }
     }
 
     var isSEEnabled: Bool {
-        didSet { UserDefaults.standard.set(isSEEnabled, forKey: "isSEEnabled") }
+        didSet { markDirty() }
     }
+
+    @ObservationIgnored private var needsPersist = false
+    @ObservationIgnored private var lastPersistAt: Date = .distantPast
+    @ObservationIgnored private let persistInterval: TimeInterval = 10
 
     // Tap buff state (not persisted)
     var buffEndTime: Date = .distantPast
@@ -55,8 +59,12 @@ final class GameState {
         CatalogData.boxes.first { $0.id == selectedBox }?.multiplier ?? 1.0
     }
 
+    var ingredientMultiplier: Double {
+        CatalogData.ingredients.first { $0.id == selectedIngredient }?.multiplier ?? 1.0
+    }
+
     var currentRate: Double {
-        let base = baseRate * (1.0 + 0.15 * Double(kitchenLevel)) * catMultiplier * boxMultiplier
+        let base = baseRate * (1.0 + 0.15 * Double(kitchenLevel)) * catMultiplier * boxMultiplier * ingredientMultiplier
         return isBuffActive ? base * 1.5 : base
     }
 
@@ -68,13 +76,21 @@ final class GameState {
 
     init() {
         let ud = UserDefaults.standard
-        self.coins = ud.double(forKey: "coins")
-        self.kitchenLevel = ud.integer(forKey: "kitchenLevel")
+
+        // データ検証付きで読み込み
+        let loadedCoins = ud.double(forKey: "coins")
+        self.coins = max(0, loadedCoins) // 負の値を防ぐ
+
+        let loadedLevel = ud.integer(forKey: "kitchenLevel")
+        self.kitchenLevel = max(0, loadedLevel) // 負の値を防ぐ
+
         self.selectedCat = ud.string(forKey: "selectedCat") ?? "tama"
         self.selectedIngredient = ud.string(forKey: "selectedIngredient") ?? "rice"
         self.selectedBox = ud.string(forKey: "selectedBox") ?? "wooden"
+
         let ts = ud.double(forKey: "lastActiveAt")
         self.lastActiveAt = ts > 0 ? Date(timeIntervalSince1970: ts) : Date()
+
         self.isBGMEnabled = ud.object(forKey: "isBGMEnabled") == nil ? true : ud.bool(forKey: "isBGMEnabled")
         self.isSEEnabled = ud.object(forKey: "isSEEnabled") == nil ? true : ud.bool(forKey: "isSEEnabled")
     }
@@ -93,6 +109,7 @@ final class GameState {
         guard coins >= upgradeCost else { return false }
         coins -= upgradeCost
         kitchenLevel += 1
+        persistIfNeeded(force: true)
         return true
     }
 
@@ -100,15 +117,17 @@ final class GameState {
         let now = Date()
         let elapsed = min(now.timeIntervalSince(lastActiveAt), 8 * 3600) // cap 8h
         guard elapsed > 1 else { return 0 }
-        let offlineRate = baseRate * (1.0 + 0.15 * Double(kitchenLevel)) * catMultiplier * boxMultiplier
+        let offlineRate = baseRate * (1.0 + 0.15 * Double(kitchenLevel)) * catMultiplier * boxMultiplier * ingredientMultiplier
         let earned = offlineRate * elapsed
         coins += earned
         lastActiveAt = now
+        persistIfNeeded(force: true)
         return earned
     }
 
     func saveTimestamp() {
         lastActiveAt = Date()
+        persistIfNeeded(force: true)
     }
 
     func resetAllData() {
@@ -121,5 +140,28 @@ final class GameState {
         buffEndTime = .distantPast
         isBGMEnabled = true
         isSEEnabled = true
+        persistIfNeeded(force: true)
+    }
+
+    // MARK: - Persistence
+
+    private func markDirty() {
+        needsPersist = true
+    }
+
+    func persistIfNeeded(force: Bool = false) {
+        let now = Date()
+        guard force || (needsPersist && now.timeIntervalSince(lastPersistAt) >= persistInterval) else { return }
+        let ud = UserDefaults.standard
+        ud.set(coins, forKey: "coins")
+        ud.set(kitchenLevel, forKey: "kitchenLevel")
+        ud.set(selectedCat, forKey: "selectedCat")
+        ud.set(selectedIngredient, forKey: "selectedIngredient")
+        ud.set(selectedBox, forKey: "selectedBox")
+        ud.set(lastActiveAt.timeIntervalSince1970, forKey: "lastActiveAt")
+        ud.set(isBGMEnabled, forKey: "isBGMEnabled")
+        ud.set(isSEEnabled, forKey: "isSEEnabled")
+        needsPersist = false
+        lastPersistAt = now
     }
 }
