@@ -37,6 +37,7 @@ final class GameState {
 
     // Tap buff state (not persisted)
     var buffEndTime: Date = .distantPast
+    var pendingOfflineEarnings: Double = 0
 
     var isBuffActive: Bool {
         Date() < buffEndTime

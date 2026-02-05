@@ -47,6 +47,17 @@ struct HomeView: View {
 
             Spacer()
         }
+        .alert("Welcome back!",
+               isPresented: .init(
+                   get: { gameState.pendingOfflineEarnings > 0 },
+                   set: { if !$0 { gameState.pendingOfflineEarnings = 0 } }
+               )) {
+            Button("Nice!") {
+                gameState.pendingOfflineEarnings = 0
+            }
+        } message: {
+            Text("Your cat earned \(Int(gameState.pendingOfflineEarnings)) coins while you were away!")
+        }
         .onAppear {
             timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { _ in
                 gameState.tick(delta: 1.0)
