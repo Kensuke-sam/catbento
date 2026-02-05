@@ -10,8 +10,9 @@ struct CatalogItem: Identifiable {
 enum CatalogData {
     static let cats: [CatalogItem] = [
         CatalogItem(id: "tama", name: "たま", multiplier: 1.0, description: "人懐っこい白猫"),
-        CatalogItem(id: "kuro", name: "くろ", multiplier: 1.2, description: "クールな黒猫"),
-        CatalogItem(id: "mike", name: "みけ", multiplier: 1.5, description: "元気な三毛猫"),
+        CatalogItem(id: "kuro", name: "くろ", multiplier: 1.2, description: "クールな灰猫"),
+        CatalogItem(id: "mike", name: "みけ", multiplier: 1.5, description: "元気な茶トラ"),
+        CatalogItem(id: "saba", name: "さば", multiplier: 1.3, description: "おっとりサバトラ"),
     ]
 
     static let ingredients: [CatalogItem] = [

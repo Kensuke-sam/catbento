@@ -52,10 +52,21 @@ struct UpgradeView: View {
 
                 Section("現在のボーナス") {
                     LabeledContent("猫", value: String(format: "x%.1f", gameState.catMultiplier))
+                    LabeledContent("具材", value: String(format: "x%.1f", gameState.ingredientMultiplier))
                     LabeledContent("弁当箱", value: String(format: "x%.1f", gameState.boxMultiplier))
                     if gameState.isBuffActive {
                         LabeledContent("タップブースト", value: "x1.5")
                             .foregroundStyle(.orange)
+                    }
+                }
+
+                Section {
+                    HStack {
+                        Image(systemName: "info.circle")
+                            .foregroundStyle(.secondary)
+                        Text("オフライン収益は最大8時間分です")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
