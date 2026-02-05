@@ -2,13 +2,27 @@ import SwiftUI
 
 struct ContentView: View {
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Cozy Idle Bento")
+        TabView {
+            HomeView()
+                .tabItem {
+                    Label("Home", systemImage: "house.fill")
+                }
+
+            UpgradeView()
+                .tabItem {
+                    Label("Upgrade", systemImage: "arrow.up.circle.fill")
+                }
+
+            CollectionView()
+                .tabItem {
+                    Label("Collection", systemImage: "book.fill")
+                }
+
+            SettingsView()
+                .tabItem {
+                    Label("Settings", systemImage: "gearshape.fill")
+                }
         }
-        .padding()
     }
 }
 
