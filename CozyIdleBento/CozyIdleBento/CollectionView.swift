@@ -8,20 +8,28 @@ struct CollectionView: View {
             List {
                 Section {
                     ForEach(CatalogData.cats) { cat in
+                        let isUnlocked = gameState.unlockedCats.contains(cat.id)
                         CatRow(
                             item: cat,
-                            isSelected: gameState.selectedCat == cat.id
+                            isSelected: gameState.selectedCat == cat.id,
+                            isUnlocked: isUnlocked
                         ) {
+                            guard isUnlocked else { return }
                             withAnimation(.easeInOut(duration: 0.2)) {
                                 gameState.selectedCat = cat.id
                             }
-                            // 触覚フィードバック
                             let generator = UISelectionFeedbackGenerator()
                             generator.selectionChanged()
                         }
                     }
                 } header: {
-                    Label("猫", systemImage: "cat")
+                    HStack {
+                        Label("猫", systemImage: "cat")
+                        Spacer()
+                        Text("\(gameState.unlockedCats.count)/\(CatalogData.cats.count)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section {
@@ -80,10 +88,11 @@ struct CollectionView: View {
     }
 }
 
-// 猫専用の行（色付きドット表示）
+// 猫専用の行（レアリティ・アンロック対応）
 private struct CatRow: View {
     let item: CatalogItem
     let isSelected: Bool
+    let isUnlocked: Bool
     let onSelect: () -> Void
 
     private var catColor: Color {
@@ -92,7 +101,23 @@ private struct CatRow: View {
         case "kuro": return .gray
         case "mike": return Color(red: 0.85, green: 0.7, blue: 0.55)
         case "saba": return Color(red: 0.6, green: 0.6, blue: 0.58)
+        case "momo": return Color(red: 1.0, green: 0.75, blue: 0.8)
+        case "sora": return Color(red: 0.6, green: 0.8, blue: 1.0)
+        case "hana": return Color(red: 0.95, green: 0.9, blue: 0.85)
+        case "maru": return Color(red: 1.0, green: 0.9, blue: 0.7)
+        case "nyantaro": return Color(red: 0.4, green: 0.3, blue: 0.25)
+        case "king": return Color(red: 1.0, green: 0.85, blue: 0.4)
+        case "goddess": return Color(red: 0.9, green: 0.7, blue: 1.0)
         default: return .white
+        }
+    }
+
+    private var rarityColor: Color {
+        switch item.rarity {
+        case .common: return .gray
+        case .rare: return .blue
+        case .superRare: return .purple
+        case .legendary: return .orange
         }
     }
 
@@ -100,38 +125,55 @@ private struct CatRow: View {
         Button(action: onSelect) {
             HStack(spacing: 12) {
                 // 猫の色を示す丸
-                Circle()
-                    .fill(catColor)
-                    .stroke(Color.gray.opacity(0.5), lineWidth: 1)
-                    .frame(width: 32, height: 32)
-                    .overlay {
-                        if item.id != "tama" {
-                            // 模様を示す小さな丸
-                            Circle()
-                                .fill(Color.white)
-                                .frame(width: 12, height: 12)
-                                .offset(x: 5, y: -5)
-                        }
+                ZStack {
+                    Circle()
+                        .fill(isUnlocked ? catColor : Color.gray.opacity(0.3))
+                        .stroke(rarityColor, lineWidth: 2)
+                        .frame(width: 36, height: 36)
+
+                    if !isUnlocked {
+                        Image(systemName: "lock.fill")
+                            .font(.caption)
+                            .foregroundStyle(.gray)
+                    } else if item.id != "tama" {
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 12, height: 12)
+                            .offset(x: 5, y: -5)
                     }
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(item.name)
-                        .font(.headline)
-                        .foregroundStyle(.primary)
-                    Text(item.description)
+                    HStack(spacing: 4) {
+                        Text(isUnlocked ? item.name : "???")
+                            .font(.headline)
+                            .foregroundStyle(isUnlocked ? .primary : .secondary)
+
+                        // レアリティバッジ
+                        Text(item.rarity.displayName)
+                            .font(.caption2)
+                            .foregroundStyle(rarityColor)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(rarityColor.opacity(0.15))
+                            .clipShape(Capsule())
+                    }
+                    Text(isUnlocked ? item.description : "ガチャで入手")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
 
                 Spacer()
 
-                Text(String(format: "x%.1f", item.multiplier))
-                    .font(.subheadline.bold())
-                    .foregroundStyle(.blue)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Color.blue.opacity(0.1))
-                    .clipShape(Capsule())
+                if isUnlocked {
+                    Text(String(format: "x%.1f", item.multiplier))
+                        .font(.subheadline.bold())
+                        .foregroundStyle(rarityColor)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(rarityColor.opacity(0.1))
+                        .clipShape(Capsule())
+                }
 
                 if isSelected {
                     Image(systemName: "checkmark.circle.fill")
@@ -140,6 +182,7 @@ private struct CatRow: View {
                 }
             }
         }
+        .opacity(isUnlocked ? 1 : 0.7)
     }
 }
 

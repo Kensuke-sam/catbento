@@ -10,6 +10,11 @@ struct ContentView: View {
                     Label("ホーム", systemImage: "house.fill")
                 }
 
+            GachaView(gameState: gameState)
+                .tabItem {
+                    Label("ガチャ", systemImage: "sparkles")
+                }
+
             UpgradeView(gameState: gameState)
                 .tabItem {
                     Label("強化", systemImage: "arrow.up.circle.fill")

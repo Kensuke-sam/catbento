@@ -8,6 +8,7 @@ struct HomeView: View {
     @State private var treatBoostTimeRemaining: Int = 0
     @State private var buffTimer: Timer?
     @State private var showTreatSheet = false
+    @State private var showLoginBonusSheet = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -98,27 +99,54 @@ struct HomeView: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 6)
 
-            // おやつボタン
-            Button {
-                showTreatSheet = true
-            } label: {
-                HStack {
-                    Text("🍖")
-                    Text("おやつをあげる")
-                        .font(.subheadline.bold())
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background(
-                    LinearGradient(
-                        colors: [.pink, .orange],
-                        startPoint: .leading,
-                        endPoint: .trailing
+            // ボタンエリア
+            HStack(spacing: 12) {
+                // おやつボタン
+                Button {
+                    showTreatSheet = true
+                } label: {
+                    HStack {
+                        Text("🍖")
+                        Text("おやつ")
+                            .font(.caption.bold())
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(
+                        LinearGradient(
+                            colors: [.pink, .orange],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
                     )
-                )
-                .foregroundStyle(.white)
-                .clipShape(Capsule())
-                .shadow(color: .pink.opacity(0.3), radius: 4, y: 2)
+                    .foregroundStyle(.white)
+                    .clipShape(Capsule())
+                }
+
+                // ログボボタン
+                Button {
+                    showLoginBonusSheet = true
+                } label: {
+                    HStack {
+                        Text("🎁")
+                        Text("ログボ")
+                            .font(.caption.bold())
+                        if gameState.canClaimLoginBonus {
+                            Circle()
+                                .fill(.red)
+                                .frame(width: 8, height: 8)
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                    .background(
+                        gameState.canClaimLoginBonus
+                            ? LinearGradient(colors: [.orange, .yellow], startPoint: .leading, endPoint: .trailing)
+                            : LinearGradient(colors: [.gray.opacity(0.5), .gray.opacity(0.3)], startPoint: .leading, endPoint: .trailing)
+                    )
+                    .foregroundStyle(.white)
+                    .clipShape(Capsule())
+                }
             }
             .padding(.top, 8)
 
@@ -126,6 +154,10 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showTreatSheet) {
             TreatShopSheet(gameState: gameState)
+                .presentationDetents([.medium])
+        }
+        .sheet(isPresented: $showLoginBonusSheet) {
+            LoginBonusSheet(gameState: gameState)
                 .presentationDetents([.medium])
         }
         .alert("おかえりなさい!",

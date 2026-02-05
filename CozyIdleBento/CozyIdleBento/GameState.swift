@@ -53,6 +53,35 @@ final class GameState {
 
     var treatBoostMultiplier: Double = 1.0
 
+    // MARK: - ガチャ・ログボ
+    var unlockedCats: Set<String> {
+        didSet { markDirty() }
+    }
+
+    var lastGachaDate: Date {
+        didSet { markDirty() }
+    }
+
+    var lastLoginDate: Date {
+        didSet { markDirty() }
+    }
+
+    var loginStreak: Int {
+        didSet { markDirty() }
+    }
+
+    var hasClaimedLoginBonus: Bool = false
+
+    /// 今日の無料ガチャが使えるか
+    var canUseFreeGacha: Bool {
+        !Calendar.current.isDateInToday(lastGachaDate)
+    }
+
+    /// ログインボーナス受取可能か
+    var canClaimLoginBonus: Bool {
+        !Calendar.current.isDateInToday(lastLoginDate)
+    }
+
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastTickAt: Date?
     @ObservationIgnored private var needsPersist = false
@@ -134,6 +163,18 @@ final class GameState {
         // 親密度（新規追加）
         self.affinity = max(0, ud.double(forKey: "affinity"))
         self.petCount = max(0, ud.integer(forKey: "petCount"))
+
+        // ガチャ・ログボ
+        let unlockedArray = ud.stringArray(forKey: "unlockedCats") ?? ["tama", "kuro", "mike", "saba"]
+        self.unlockedCats = Set(unlockedArray)
+
+        let gachaTs = ud.double(forKey: "lastGachaDate")
+        self.lastGachaDate = gachaTs > 0 ? Date(timeIntervalSince1970: gachaTs) : .distantPast
+
+        let loginTs = ud.double(forKey: "lastLoginDate")
+        self.lastLoginDate = loginTs > 0 ? Date(timeIntervalSince1970: loginTs) : .distantPast
+
+        self.loginStreak = max(0, ud.integer(forKey: "loginStreak"))
     }
 
     // MARK: - Game Loop
@@ -193,6 +234,61 @@ final class GameState {
         return true
     }
 
+    // MARK: - ガチャ
+
+    /// 無料ガチャを引く
+    func pullFreeGacha() -> CatalogItem? {
+        guard canUseFreeGacha else { return nil }
+        lastGachaDate = Date()
+        let result = CatalogData.rollGacha()
+        unlockedCats.insert(result.id)
+        persistIfNeeded(force: true)
+        return result
+    }
+
+    /// コインガチャを引く（100コイン）
+    func pullCoinGacha() -> CatalogItem? {
+        let cost: Double = 100
+        guard coins >= cost else { return nil }
+        coins -= cost
+        let result = CatalogData.rollGacha()
+        unlockedCats.insert(result.id)
+        persistIfNeeded(force: true)
+        return result
+    }
+
+    // MARK: - ログインボーナス
+
+    /// ログインボーナスを受け取る
+    func claimLoginBonus() -> LoginBonusReward? {
+        guard canClaimLoginBonus else { return nil }
+
+        // 連続ログイン判定
+        let calendar = Calendar.current
+        if let yesterday = calendar.date(byAdding: .day, value: -1, to: Date()),
+           calendar.isDate(lastLoginDate, inSameDayAs: yesterday) {
+            loginStreak += 1
+        } else {
+            loginStreak = 1
+        }
+
+        lastLoginDate = Date()
+        hasClaimedLoginBonus = true
+
+        // 報酬を計算
+        let reward = LoginBonusReward.forDay(loginStreak)
+        coins += reward.coins
+        affinity += reward.affinity
+
+        persistIfNeeded(force: true)
+        return reward
+    }
+
+    /// アプリ起動時にログボチェック
+    func checkLoginBonus() {
+        hasClaimedLoginBonus = Calendar.current.isDateInToday(lastLoginDate)
+    }
+
     func purchaseUpgrade() -> Bool {
         guard coins >= upgradeCost else { return false }
         coins -= upgradeCost
@@ -233,6 +329,11 @@ final class GameState {
         petCount = 0
         treatBoostEndTime = .distantPast
         treatBoostMultiplier = 1.0
+        unlockedCats = Set(["tama", "kuro", "mike", "saba"])
+        lastGachaDate = .distantPast
+        lastLoginDate = .distantPast
+        loginStreak = 0
+        hasClaimedLoginBonus = false
         persistIfNeeded(force: true)
     }
 
@@ -256,8 +357,45 @@ final class GameState {
         ud.set(isSEEnabled, forKey: "isSEEnabled")
         ud.set(affinity, forKey: "affinity")
         ud.set(petCount, forKey: "petCount")
+        ud.set(Array(unlockedCats), forKey: "unlockedCats")
+        ud.set(lastGachaDate.timeIntervalSince1970, forKey: "lastGachaDate")
+        ud.set(lastLoginDate.timeIntervalSince1970, forKey: "lastLoginDate")
+        ud.set(loginStreak, forKey: "loginStreak")
         needsPersist = false
         lastPersistAt = now
+    }
+}
+
+// MARK: - ログインボーナス報酬
+
+struct LoginBonusReward {
+    let day: Int
+    let coins: Double
+    let affinity: Double
+    let isSpecial: Bool
+    let message: String
+
+    static func forDay(_ day: Int) -> LoginBonusReward {
+        let dayInCycle = ((day - 1) % 7) + 1
+
+        switch dayInCycle {
+        case 1:
+            return LoginBonusReward(day: dayInCycle, coins: 50, affinity: 1, isSpecial: false, message: "毎日ありがとう!")
+        case 2:
+            return LoginBonusReward(day: dayInCycle, coins: 75, affinity: 2, isSpecial: false, message: "2日連続!")
+        case 3:
+            return LoginBonusReward(day: dayInCycle, coins: 100, affinity: 3, isSpecial: false, message: "3日連続!")
+        case 4:
+            return LoginBonusReward(day: dayInCycle, coins: 125, affinity: 4, isSpecial: false, message: "4日連続!")
+        case 5:
+            return LoginBonusReward(day: dayInCycle, coins: 150, affinity: 5, isSpecial: false, message: "5日連続!")
+        case 6:
+            return LoginBonusReward(day: dayInCycle, coins: 200, affinity: 8, isSpecial: false, message: "6日連続!")
+        case 7:
+            return LoginBonusReward(day: dayInCycle, coins: 500, affinity: 15, isSpecial: true, message: "🎉 7日連続達成! 🎉")
+        default:
+            return LoginBonusReward(day: 1, coins: 50, affinity: 1, isSpecial: false, message: "毎日ありがとう!")
+        }
     }
 }
 
