@@ -23,7 +23,7 @@ struct LoginBonusSheet: View {
                 VStack(spacing: 20) {
                     // タイトル
                     VStack(spacing: 4) {
-                        Text("🌅 ログインボーナス")
+                        Text("ð ログインボーナス")
                             .font(.title.bold())
                             .foregroundStyle(.brown)
 
@@ -51,7 +51,7 @@ struct LoginBonusSheet: View {
 
                             HStack(spacing: 24) {
                                 VStack {
-                                    Text("💰")
+                                    Text("ð°")
                                         .font(.title)
                                     Text("+\(Int(reward.coins))")
                                         .font(.headline)
@@ -62,7 +62,7 @@ struct LoginBonusSheet: View {
                                 }
 
                                 VStack {
-                                    Text("❤️")
+                                    Text("â¤ï¸")
                                         .font(.title)
                                     Text("+\(Int(reward.affinity))")
                                         .font(.headline)
@@ -85,7 +85,7 @@ struct LoginBonusSheet: View {
                             claimBonus()
                         } label: {
                             HStack {
-                                Text("🎁")
+                                Text("ð")
                                 Text("ボーナスを受け取る!")
                                     .font(.headline)
                             }
@@ -101,7 +101,7 @@ struct LoginBonusSheet: View {
                     } else {
                         // 受取済み
                         VStack(spacing: 8) {
-                            Text("✅ 本日のボーナス受取済み")
+                            Text("â 本日のボーナス受取済み")
                                 .font(.headline)
                                 .foregroundStyle(.green)
                             Text("また明日来てね!")

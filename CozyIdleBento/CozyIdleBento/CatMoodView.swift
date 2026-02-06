@@ -1,9 +1,11 @@
 import SwiftUI
 
 struct CatMoodView: View {
+    @Environment(\.scenePhase) private var scenePhase
     var gameState: GameState
     @State private var currentDialogue: String = ""
     @State private var showDialogue = false
+    @State private var dialogueTimer: Timer?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -38,7 +40,7 @@ struct CatMoodView: View {
             // セリフ吹き出し
             if showDialogue {
                 HStack {
-                    Text("💬")
+                    Text("ð¬")
                     Text(currentDialogue)
                         .font(.caption)
                         .italic()
@@ -53,6 +55,16 @@ struct CatMoodView: View {
         }
         .onAppear {
             startDialogueTimer()
+        }
+        .onDisappear {
+            stopDialogueTimer()
+        }
+        .onChange(of: scenePhase) { _, newPhase in
+            if newPhase == .active {
+                startDialogueTimer()
+            } else {
+                stopDialogueTimer()
+            }
         }
     }
 
@@ -84,8 +96,9 @@ struct CatMoodView: View {
     }
 
     private func startDialogueTimer() {
+        stopDialogueTimer()
         // 5秒ごとにセリフ表示
-        Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
+        dialogueTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { _ in
             withAnimation(.spring(response: 0.3)) {
                 currentDialogue = CatDialogue.random(for: gameState.catMood)
                 showDialogue = true
@@ -97,6 +110,11 @@ struct CatMoodView: View {
                 }
             }
         }
+    }
+
+    private func stopDialogueTimer() {
+        dialogueTimer?.invalidate()
+        dialogueTimer = nil
     }
 }
 

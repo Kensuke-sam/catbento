@@ -22,7 +22,7 @@ struct AchievementsView: View {
                         }
                     } header: {
                         HStack {
-                            Text("🏆 達成済み")
+                            Text("ð 達成済み")
                             Spacer()
                             Text("\(achieved.count)/\(Achievement.all.count)")
                                 .font(.caption)
@@ -37,7 +37,7 @@ struct AchievementsView: View {
                         AchievementRow(achievement: achievement, isAchieved: false)
                     }
                 } header: {
-                    Text("🔒 チャレンジ中")
+                    Text("ð チャレンジ中")
                 }
             }
             .navigationTitle("実績")
@@ -82,7 +82,7 @@ private struct AchievementRow: View {
                     .foregroundStyle(.green)
             } else {
                 VStack {
-                    Text("💰")
+                    Text("ð°")
                         .font(.caption)
                     Text("\(Int(achievement.reward))")
                         .font(.caption2.bold())

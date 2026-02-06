@@ -5,75 +5,82 @@ struct GachaView: View {
     @State private var isAnimating = false
     @State private var gachaResult: CatalogItem?
     @State private var showResult = false
+    @State private var pulseScale: CGFloat = 1.0
 
     var body: some View {
         NavigationStack {
             ZStack {
-                // 背景グラデーション
+                // 暖色背景（ガチャ用 少しリッチ）
                 LinearGradient(
                     colors: [
-                        Color(red: 0.15, green: 0.1, blue: 0.3),
-                        Color(red: 0.3, green: 0.15, blue: 0.4)
+                        Color(red: 0.98, green: 0.92, blue: 0.85),
+                        CozyColor.softPink.opacity(0.3),
+                        CozyColor.cream
                     ],
                     startPoint: .top,
                     endPoint: .bottom
                 )
                 .ignoresSafeArea()
 
-                VStack(spacing: 24) {
+                VStack(spacing: 20) {
                     // タイトル
-                    Text("🎰 ガチャ")
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(.white)
+                    Text("ガチャ")
+                        .font(.system(size: 28, weight: .bold, design: .rounded))
+                        .foregroundStyle(CozyColor.warmBrown)
+                        .padding(.top, 20)
 
-                    // ガチャマシン風
+                    // ガチャマシン
                     ZStack {
+                        // 外輪
                         Circle()
                             .fill(
                                 RadialGradient(
-                                    colors: [.purple.opacity(0.6), .blue.opacity(0.3)],
+                                    colors: [CozyColor.softPink.opacity(0.4), CozyColor.warmOrange.opacity(0.15)],
                                     center: .center,
                                     startRadius: 0,
-                                    endRadius: 120
+                                    endRadius: 130
                                 )
                             )
                             .frame(width: 240, height: 240)
+                            .overlay(
+                                Circle()
+                                    .stroke(CozyColor.accent.opacity(0.3), lineWidth: 3)
+                            )
+                            .scaleEffect(pulseScale)
 
                         if isAnimating {
-                            // アニメーション中
-                            Text("🎲")
-                                .font(.system(size: 80))
+                            CatEmoji(.gacha, size: 70)
                                 .rotationEffect(.degrees(isAnimating ? 360 : 0))
                                 .animation(
                                     .linear(duration: 0.5).repeatCount(4, autoreverses: false),
                                     value: isAnimating
                                 )
                         } else {
-                            Text("🐱")
-                                .font(.system(size: 80))
+                            CatEmoji(.cat, size: 70)
                         }
                     }
 
                     // ボタンエリア
-                    VStack(spacing: 16) {
+                    VStack(spacing: 12) {
                         // 無料ガチャ
                         Button {
                             pullGacha(free: true)
                         } label: {
-                            HStack {
-                                Text("🎁")
+                            HStack(spacing: 8) {
+                                CatEmoji(.gift, size: 20)
                                 Text("デイリー無料ガチャ")
-                                    .font(.headline)
+                                    .font(.system(size: 16, weight: .bold))
                             }
                             .frame(maxWidth: .infinity)
-                            .padding()
+                            .padding(.vertical, 14)
                             .background(
                                 gameState.canUseFreeGacha
-                                    ? LinearGradient(colors: [.green, .teal], startPoint: .leading, endPoint: .trailing)
-                                    : LinearGradient(colors: [.gray, .gray.opacity(0.7)], startPoint: .leading, endPoint: .trailing)
+                                    ? LinearGradient(colors: [CozyColor.mutedGreen, CozyColor.mutedGreen.opacity(0.7)], startPoint: .leading, endPoint: .trailing)
+                                    : LinearGradient(colors: [.gray.opacity(0.3), .gray.opacity(0.2)], startPoint: .leading, endPoint: .trailing)
                             )
-                            .foregroundStyle(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(gameState.canUseFreeGacha ? .white : .gray)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .shadow(color: gameState.canUseFreeGacha ? CozyColor.mutedGreen.opacity(0.3) : .clear, radius: 6, y: 2)
                         }
                         .disabled(!gameState.canUseFreeGacha || isAnimating)
 
@@ -81,42 +88,37 @@ struct GachaView: View {
                         Button {
                             pullGacha(free: false)
                         } label: {
-                            HStack {
-                                Text("💰")
-                                Text("コインガチャ (100コイン)")
-                                    .font(.headline)
+                            HStack(spacing: 8) {
+                                CatEmoji(.coin, size: 18)
+                                Text("コインガチャ (100)")
+                                    .font(.system(size: 15, weight: .bold))
                             }
                             .frame(maxWidth: .infinity)
-                            .padding()
+                            .padding(.vertical, 14)
                             .background(
                                 gameState.coins >= 100
-                                    ? LinearGradient(colors: [.orange, .yellow], startPoint: .leading, endPoint: .trailing)
-                                    : LinearGradient(colors: [.gray, .gray.opacity(0.7)], startPoint: .leading, endPoint: .trailing)
+                                    ? LinearGradient(colors: [CozyColor.warmOrange, CozyColor.softYellow], startPoint: .leading, endPoint: .trailing)
+                                    : LinearGradient(colors: [.gray.opacity(0.3), .gray.opacity(0.2)], startPoint: .leading, endPoint: .trailing)
                             )
-                            .foregroundStyle(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(gameState.coins >= 100 ? .white : .gray)
+                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                            .shadow(color: gameState.coins >= 100 ? CozyColor.warmOrange.opacity(0.3) : .clear, radius: 6, y: 2)
                         }
                         .disabled(gameState.coins < 100 || isAnimating)
                     }
-                    .padding(.horizontal)
+                    .padding(.horizontal, 24)
 
-                    // 確率表示
-                    VStack(spacing: 4) {
-                        Text("排出確率")
-                            .font(.caption.bold())
-                            .foregroundStyle(.white.opacity(0.8))
-                        HStack(spacing: 12) {
-                            rarityBadge("ノーマル", "65%", .gray)
-                            rarityBadge("レア", "25%", .blue)
-                            rarityBadge("Sレア", "9%", .purple)
-                            rarityBadge("伝説", "1%", .orange)
-                        }
+                    // 排出確率
+                    HStack(spacing: 10) {
+                        rarityBadge("ノーマル", "65%", .gray)
+                        rarityBadge("レア", "25%", .blue)
+                        rarityBadge("Sレア", "9%", .purple)
+                        rarityBadge("伝説", "1%", CozyColor.warmOrange)
                     }
-                    .padding(.top)
+                    .padding(.top, 8)
 
                     Spacer()
                 }
-                .padding(.top, 40)
             }
             .navigationBarTitleDisplayMode(.inline)
         }
@@ -129,20 +131,27 @@ struct GachaView: View {
 
     @ViewBuilder
     private func rarityBadge(_ name: String, _ rate: String, _ color: Color) -> some View {
-        VStack(spacing: 2) {
+        VStack(spacing: 3) {
             Text(name)
-                .font(.caption2)
+                .font(.system(size: 10))
             Text(rate)
-                .font(.caption.bold())
+                .font(.system(size: 12, weight: .bold, design: .rounded))
         }
         .foregroundStyle(color)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(color.opacity(0.1))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
     private func pullGacha(free: Bool) {
         isAnimating = true
 
-        let generator = UIImpactFeedbackGenerator(style: .medium)
-        generator.impactOccurred()
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+
+        withAnimation(.easeInOut(duration: 0.4).repeatCount(4, autoreverses: true)) {
+            pulseScale = 1.08
+        }
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) {
             if free {
@@ -152,10 +161,10 @@ struct GachaView: View {
             }
 
             isAnimating = false
+            pulseScale = 1.0
 
             if gachaResult != nil {
-                let successGenerator = UINotificationFeedbackGenerator()
-                successGenerator.notificationOccurred(.success)
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
                 showResult = true
             }
         }
@@ -171,52 +180,50 @@ struct GachaResultSheet: View {
 
     var body: some View {
         ZStack {
-            // 背景
             rarityBackground
 
             VStack(spacing: 20) {
                 Spacer()
 
-                // レアリティ表示
+                // レアリティ
                 Text(item.rarity.displayName)
-                    .font(.title3.bold())
+                    .font(.system(size: 16, weight: .bold))
                     .foregroundStyle(rarityColor)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
-                    .background(rarityColor.opacity(0.2))
+                    .background(rarityColor.opacity(0.15))
                     .clipShape(Capsule())
                     .scaleEffect(showContent ? 1 : 0)
                     .animation(.spring(response: 0.4).delay(0.2), value: showContent)
 
                 // 猫名
                 Text(item.name)
-                    .font(.system(size: 44, weight: .bold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.3), radius: 4)
+                    .font(.system(size: 40, weight: .bold, design: .rounded))
+                    .foregroundStyle(CozyColor.warmBrown)
+                    .shadow(color: .white.opacity(0.5), radius: 4)
                     .scaleEffect(showContent ? 1 : 0.5)
                     .opacity(showContent ? 1 : 0)
                     .animation(.spring(response: 0.5).delay(0.4), value: showContent)
 
-                // 猫アイコン（絵文字代用）
-                Text("🐱")
-                    .font(.system(size: 100))
+                // 猫アイコン
+                CatEmoji(.cat, size: 90)
                     .scaleEffect(showContent ? 1 : 0)
                     .animation(.spring(response: 0.6, dampingFraction: 0.6).delay(0.3), value: showContent)
 
                 // 説明
                 Text(item.description)
                     .font(.body)
-                    .foregroundStyle(.white.opacity(0.9))
+                    .foregroundStyle(CozyColor.warmBrown.opacity(0.8))
                     .opacity(showContent ? 1 : 0)
                     .animation(.easeIn.delay(0.6), value: showContent)
 
                 // 倍率
-                HStack {
+                HStack(spacing: 6) {
                     Text("コイン倍率")
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(CozyColor.lightBrown)
                     Text("x\(String(format: "%.1f", item.multiplier))")
                         .font(.title2.bold())
-                        .foregroundStyle(.yellow)
+                        .foregroundStyle(CozyColor.warmOrange)
                 }
                 .opacity(showContent ? 1 : 0)
                 .animation(.easeIn.delay(0.7), value: showContent)
@@ -227,12 +234,12 @@ struct GachaResultSheet: View {
                     dismiss()
                 } label: {
                     Text("OK!")
-                        .font(.headline)
+                        .font(.system(size: 16, weight: .bold))
                         .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(.white)
-                        .foregroundStyle(.black)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .padding(.vertical, 14)
+                        .background(CozyColor.accent)
+                        .foregroundStyle(.white)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
                 }
                 .padding(.horizontal, 40)
                 .padding(.bottom, 40)
@@ -250,7 +257,7 @@ struct GachaResultSheet: View {
         case .common: return .gray
         case .rare: return .blue
         case .superRare: return .purple
-        case .legendary: return .orange
+        case .legendary: return CozyColor.warmOrange
         }
     }
 
@@ -258,19 +265,18 @@ struct GachaResultSheet: View {
         Group {
             switch item.rarity {
             case .common:
-                LinearGradient(colors: [.gray.opacity(0.8), .gray.opacity(0.4)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [CozyColor.cream, Color.gray.opacity(0.15)], startPoint: .top, endPoint: .bottom)
             case .rare:
-                LinearGradient(colors: [.blue.opacity(0.8), .cyan.opacity(0.4)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Color(red: 0.9, green: 0.93, blue: 1.0), CozyColor.cream], startPoint: .top, endPoint: .bottom)
             case .superRare:
-                LinearGradient(colors: [.purple.opacity(0.9), .pink.opacity(0.5)], startPoint: .top, endPoint: .bottom)
+                LinearGradient(colors: [Color(red: 0.95, green: 0.88, blue: 1.0), CozyColor.softPink.opacity(0.3)], startPoint: .top, endPoint: .bottom)
             case .legendary:
                 ZStack {
-                    LinearGradient(colors: [.orange, .yellow.opacity(0.8)], startPoint: .top, endPoint: .bottom)
-                    // キラキラエフェクト
+                    LinearGradient(colors: [CozyColor.softYellow, CozyColor.warmOrange.opacity(0.4)], startPoint: .top, endPoint: .bottom)
                     if showContent {
                         ForEach(0..<20, id: \.self) { i in
                             Circle()
-                                .fill(.white.opacity(0.6))
+                                .fill(CozyColor.warmOrange.opacity(0.4))
                                 .frame(width: CGFloat.random(in: 4...10))
                                 .position(
                                     x: CGFloat.random(in: 0...UIScreen.main.bounds.width),

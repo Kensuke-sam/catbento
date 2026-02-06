@@ -25,13 +25,19 @@
 		E1000008000000000000001 /* CatMoodView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1000007000000000000001 /* CatMoodView.swift */; };
 		F1000002000000000000001 /* DopamineSystems.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000001000000000000001 /* DopamineSystems.swift */; };
 		F1000004000000000000001 /* DopamineViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1000003000000000000001 /* DopamineViews.swift */; };
+			G1000002000000000000001 /* DailyMissionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = G1000001000000000000001 /* DailyMissionView.swift */; };
+			G1000004000000000000001 /* LuckySpinView.swift in Sources */ = {isa = PBXBuildFile; fileRef = G1000003000000000000001 /* LuckySpinView.swift */; };
+			H1000002000000000000001 /* ExtraFeaturesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = H1000001000000000000001 /* ExtraFeaturesView.swift */; };
+			I1000002000000000000001 /* CustomEmoji.swift in Sources */ = {isa = PBXBuildFile; fileRef = I1000001000000000000001 /* CustomEmoji.swift */; };
+			J1000002000000000000001 /* CozyTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = J1000001000000000000001 /* CozyTheme.swift */; };
+			K1000002000000000000001 /* WelcomeAnimationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = K1000001000000000000001 /* WelcomeAnimationView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		A1000007000000000000001 /* CozyIdleBento.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CozyIdleBento.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000002000000000000001 /* CozyIdleBentoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CozyIdleBentoApp.swift; sourceTree = "<group>"; };
 		A1000004000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		A1000006000000000000001 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A1000007000000000000001 /* CozyIdleBento.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CozyIdleBento.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000001000000000000001 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
 		B1000003000000000000001 /* UpgradeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpgradeView.swift; sourceTree = "<group>"; };
 		B1000005000000000000001 /* CollectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionView.swift; sourceTree = "<group>"; };
@@ -47,6 +53,12 @@
 		E1000007000000000000001 /* CatMoodView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CatMoodView.swift; sourceTree = "<group>"; };
 		F1000001000000000000001 /* DopamineSystems.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DopamineSystems.swift; sourceTree = "<group>"; };
 		F1000003000000000000001 /* DopamineViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DopamineViews.swift; sourceTree = "<group>"; };
+			G1000001000000000000001 /* DailyMissionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DailyMissionView.swift; sourceTree = "<group>"; };
+			G1000003000000000000001 /* LuckySpinView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LuckySpinView.swift; sourceTree = "<group>"; };
+			H1000001000000000000001 /* ExtraFeaturesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtraFeaturesView.swift; sourceTree = "<group>"; };
+			I1000001000000000000001 /* CustomEmoji.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomEmoji.swift; sourceTree = "<group>"; };
+			J1000001000000000000001 /* CozyTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CozyTheme.swift; sourceTree = "<group>"; };
+			K1000001000000000000001 /* WelcomeAnimationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeAnimationView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,8 +100,14 @@
 				E1000007000000000000001 /* CatMoodView.swift */,
 				F1000001000000000000001 /* DopamineSystems.swift */,
 				F1000003000000000000001 /* DopamineViews.swift */,
-				A1000006000000000000001 /* Assets.xcassets */,
-			);
+					G1000001000000000000001 /* DailyMissionView.swift */,
+					G1000003000000000000001 /* LuckySpinView.swift */,
+					H1000001000000000000001 /* ExtraFeaturesView.swift */,
+					I1000001000000000000001 /* CustomEmoji.swift */,
+					J1000001000000000000001 /* CozyTheme.swift */,
+					K1000001000000000000001 /* WelcomeAnimationView.swift */,
+					A1000006000000000000001 /* Assets.xcassets */,
+				);
 			path = CozyIdleBento;
 			sourceTree = "<group>";
 		};
@@ -129,7 +147,7 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastSwiftUpdateCheck = 1500;
-				LastUpgradeCheck = 1500;
+				LastUpgradeCheck = 2620;
 				TargetAttributes = {
 					A100000C000000000000001 = {
 						CreatedOnToolsVersion = 15.0;
@@ -179,15 +197,21 @@
 				C1000002000000000000001 /* GameState.swift in Sources */,
 				C1000004000000000000001 /* CatalogData.swift in Sources */,
 				C1000006000000000000001 /* KitchenScene.swift in Sources */,
-			D1000002000000000000001 /* GachaView.swift in Sources */,
+				D1000002000000000000001 /* GachaView.swift in Sources */,
 				D1000004000000000000001 /* LoginBonusSheet.swift in Sources */,
 				E1000002000000000000001 /* CatSystems.swift in Sources */,
 				E1000004000000000000001 /* MiniGameView.swift in Sources */,
 				E1000006000000000000001 /* AchievementsView.swift in Sources */,
 				E1000008000000000000001 /* CatMoodView.swift in Sources */,
 				F1000002000000000000001 /* DopamineSystems.swift in Sources */,
-				F1000004000000000000001 /* DopamineViews.swift in Sources */,
-			);
+					F1000004000000000000001 /* DopamineViews.swift in Sources */,
+					G1000002000000000000001 /* DailyMissionView.swift in Sources */,
+					G1000004000000000000001 /* LuckySpinView.swift in Sources */,
+					H1000002000000000000001 /* ExtraFeaturesView.swift in Sources */,
+					I1000002000000000000001 /* CustomEmoji.swift in Sources */,
+					J1000002000000000000001 /* CozyTheme.swift in Sources */,
+					K1000002000000000000001 /* WelcomeAnimationView.swift in Sources */,
+				);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -251,6 +275,7 @@
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -307,6 +332,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -371,20 +397,20 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A1000011000000000000001 /* Build configuration list for PBXProject "CozyIdleBento" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				A1000012000000000000001 /* Debug */,
-				A1000013000000000000001 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
 		A100000D000000000000001 /* Build configuration list for PBXNativeTarget "CozyIdleBento" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				A1000014000000000000001 /* Debug */,
 				A1000015000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A1000011000000000000001 /* Build configuration list for PBXProject "CozyIdleBento" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1000012000000000000001 /* Debug */,
+				A1000013000000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
