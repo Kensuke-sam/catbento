@@ -209,9 +209,7 @@ struct MiniGameView: View {
         result = MiniGameResult.calculate(taps: tapCount, duration: 10)
 
         if let r = result {
-            gameState.coins += r.coins
-            gameState.trackCoinsEarned(r.coins)
-            gameState.recordCoinsEarned(Int(r.coins))
+            gameState.earnCoins(r.coins)
             gameState.affinity += r.affinity
             gameState.boostMood(amount: 25)
             let dopamineGain = min(Double(tapCount) * 0.5, 30)

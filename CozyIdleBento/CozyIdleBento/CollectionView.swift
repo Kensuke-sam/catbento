@@ -21,12 +21,8 @@ struct CollectionView: View {
                 .padding(.top, 8)
                 .padding(.bottom, 4)
 
-                switch selectedSection {
-                case 0: catalogList
-                case 1: achievementsList
-                case 2: tricksList
-                default: catalogList
-                }
+                selectedSectionView
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .navigationTitle("図鑑")
             .background(CozyBackground())
@@ -35,6 +31,16 @@ struct CollectionView: View {
             } message: {
                 Text(trickResultMessage)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var selectedSectionView: some View {
+        switch selectedSection {
+        case 0: catalogList
+        case 1: achievementsList
+        case 2: tricksList
+        default: catalogList
         }
     }
 
@@ -98,6 +104,7 @@ struct CollectionView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 24, for: .scrollContent)
     }
 
     // MARK: - 実績
@@ -152,6 +159,7 @@ struct CollectionView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 24, for: .scrollContent)
     }
 
     @ViewBuilder
@@ -206,6 +214,7 @@ struct CollectionView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 24, for: .scrollContent)
     }
 
     @ViewBuilder

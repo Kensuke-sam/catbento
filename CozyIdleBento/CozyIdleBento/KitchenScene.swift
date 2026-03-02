@@ -21,6 +21,9 @@ final class KitchenScene: SKScene {
     
     // サプライズ行動タイマー
     private var surpriseActionTimer: TimeInterval = 0
+    private var lastUpdateTime: TimeInterval?
+    private var nextBlinkInterval: TimeInterval = Double.random(in: 3...5)
+    private var nextSurpriseInterval: TimeInterval = Double.random(in: 15...30)
 
     // 茶色いアウトライン（やや細め）
     private let outlineColor = SKColor(red: 0.35, green: 0.22, blue: 0.18, alpha: 1.0)
@@ -34,6 +37,18 @@ final class KitchenScene: SKScene {
         setupCat()
         setupBento()
         startSteamAnimation()
+    }
+    
+    // メモリ管理: シーンが破棄される前のクリーンアップ
+    override func willMove(from view: SKView) {
+        removeAllActions()
+        removeAllChildren()
+        catNode = nil
+        bentoNode = nil
+        tailNode = nil
+        rightPawNode = nil
+        leftEyeNode = nil
+        rightEyeNode = nil
     }
 
     // MARK: - 時間帯による背景色
@@ -449,43 +464,46 @@ final class KitchenScene: SKScene {
         return ear
     }
 
-    // アーモンド形の目（ややリアル寄り）
+    // 可愛らしい丸い目
     private func buildSimpleEye(at pos: CGPoint) -> SKShapeNode {
         let eye = SKShapeNode()
         eye.position = pos
         eye.zPosition = 2
 
-        let eyePath = CGMutablePath()
-        eyePath.move(to: CGPoint(x: -7, y: 0))
-        eyePath.addQuadCurve(to: CGPoint(x: 0, y: 4), control: CGPoint(x: -4, y: 4))
-        eyePath.addQuadCurve(to: CGPoint(x: 7, y: 0), control: CGPoint(x: 4, y: 4))
-        eyePath.addQuadCurve(to: CGPoint(x: 0, y: -3), control: CGPoint(x: 4, y: -4))
-        eyePath.addQuadCurve(to: CGPoint(x: -7, y: 0), control: CGPoint(x: -4, y: -4))
-        eyePath.closeSubpath()
-
-        let sclera = SKShapeNode(path: eyePath)
-        sclera.fillColor = SKColor(red: 0.93, green: 0.94, blue: 0.9, alpha: 1.0)
+        // 白目(丸い楕円)
+        let sclera = SKShapeNode(ellipseOf: CGSize(width: 14, height: 16))
+        sclera.fillColor = SKColor(red: 0.98, green: 0.98, blue: 0.95, alpha: 1.0)
         sclera.strokeColor = outlineColor
-        sclera.lineWidth = 1.4
+        sclera.lineWidth = 1.2
         eye.addChild(sclera)
 
-        let iris = SKShapeNode(ellipseOf: CGSize(width: 7.5, height: 8.5))
-        iris.position = CGPoint(x: 0, y: -0.5)
-        iris.fillColor = SKColor(red: 0.35, green: 0.55, blue: 0.35, alpha: 1.0)
+        // 虹彩(やや大きめの円)
+        let iris = SKShapeNode(circleOfRadius: 5.5)
+        iris.position = CGPoint(x: 0, y: -1)
+        iris.fillColor = SKColor(red: 0.4, green: 0.6, blue: 0.4, alpha: 1.0)
         iris.strokeColor = .clear
         eye.addChild(iris)
 
-        let pupil = SKShapeNode(ellipseOf: CGSize(width: 2.2, height: 6.0))
-        pupil.position = CGPoint(x: 0, y: -0.5)
-        pupil.fillColor = outlineColor
+        // 瞳孔(小さな円)
+        let pupil = SKShapeNode(circleOfRadius: 2.5)
+        pupil.position = CGPoint(x: 0, y: -1)
+        pupil.fillColor = SKColor(red: 0.1, green: 0.1, blue: 0.12, alpha: 1.0)
         pupil.strokeColor = .clear
         eye.addChild(pupil)
 
-        let highlight = SKShapeNode(circleOfRadius: 1.2)
-        highlight.position = CGPoint(x: -2.0, y: 2.2)
-        highlight.fillColor = .white
-        highlight.strokeColor = .clear
-        eye.addChild(highlight)
+        // 大きなハイライト(キラキラ感)
+        let highlight1 = SKShapeNode(circleOfRadius: 2.0)
+        highlight1.position = CGPoint(x: -1.5, y: 1.5)
+        highlight1.fillColor = .white
+        highlight1.strokeColor = .clear
+        eye.addChild(highlight1)
+
+        // 小さなハイライト
+        let highlight2 = SKShapeNode(circleOfRadius: 1.0)
+        highlight2.position = CGPoint(x: 1.5, y: -2)
+        highlight2.fillColor = SKColor(white: 1.0, alpha: 0.7)
+        highlight2.strokeColor = .clear
+        eye.addChild(highlight2)
 
         return eye
     }
@@ -1331,7 +1349,7 @@ final class KitchenScene: SKScene {
                 SKColor(red: 1.0, green: 0.8, blue: 0.2, alpha: 1.0),
                 SKColor(red: 0.2, green: 0.8, blue: 1.0, alpha: 1.0),
                 SKColor(red: 1.0, green: 0.5, blue: 0.8, alpha: 1.0),
-            ].randomElement()!
+            ].randomElement() ?? SKColor(red: 1.0, green: 0.8, blue: 0.2, alpha: 1.0)
             sparkle.strokeColor = .clear
             sparkle.position = CGPoint(
                 x: CGFloat.random(in: 50...(size.width - 50)),
@@ -1420,11 +1438,14 @@ final class KitchenScene: SKScene {
     private var coinSpawnTimer: TimeInterval = 0
 
     override func update(_ currentTime: TimeInterval) {
+        let delta = deltaTime(for: currentTime)
+        guard delta > 0 else { return }
+
         // バフ中のキラキラ
         let isAnyBoostActive = gameState?.isBuffActive == true || gameState?.isTreatBoostActive == true
         let isFeverActive = gameState?.isFeverActive == true
         if isAnyBoostActive || isFeverActive {
-            sparkleTimer += 1.0 / 60.0
+            sparkleTimer += delta
             let interval = isFeverActive ? 0.08 : 0.15
             if sparkleTimer > interval {
                 sparkleTimer = 0
@@ -1433,27 +1454,40 @@ final class KitchenScene: SKScene {
         }
 
         // 瞬きタイマー
-        blinkTimer += 1.0 / 60.0
-        if blinkTimer > 3.0 + Double.random(in: 0...2) {
+        blinkTimer += delta
+        if blinkTimer > nextBlinkInterval {
             blinkTimer = 0
+            nextBlinkInterval = Double.random(in: 3...5)
             performBlink()
         }
 
         // コインが飛び出すアニメーション（レートに応じて頻度変化）
         let currentRate = gameState?.currentRate ?? 0.4
         let coinInterval = max(0.3, 2.0 / currentRate)
-        coinSpawnTimer += 1.0 / 60.0
+        coinSpawnTimer += delta
         if coinSpawnTimer > coinInterval {
             coinSpawnTimer = 0
             spawnCoinFromBento(isFever: isFeverActive)
         }
         
         // サプライズ行動（ランダムで猿が動く）
-        surpriseActionTimer += 1.0 / 60.0
-        if surpriseActionTimer > Double.random(in: 15...30) {
+        surpriseActionTimer += delta
+        if surpriseActionTimer > nextSurpriseInterval {
             surpriseActionTimer = 0
+            nextSurpriseInterval = Double.random(in: 15...30)
             performSurpriseAction()
         }
+    }
+
+    private func deltaTime(for currentTime: TimeInterval) -> TimeInterval {
+        guard let lastUpdateTime else {
+            self.lastUpdateTime = currentTime
+            return 0
+        }
+
+        self.lastUpdateTime = currentTime
+        let rawDelta = currentTime - lastUpdateTime
+        return max(0, min(rawDelta, 0.25))
     }
     
     // MARK: - サプライズ行動

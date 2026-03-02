@@ -249,11 +249,15 @@ struct HomeView: View {
             HStack(spacing: 4) {
                 CatEmoji(.coin, size: 18)
                     .scaleEffect(coinPulse ? 1.15 : 1.0)
+                    .accessibilityHidden(true)
                 Text(formattedCoins)
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .contentTransition(.numericText())
                     .foregroundStyle(gameState.isFeverActive ? CozyColor.warmOrange : .primary)
             }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("コイン残高")
+            .accessibilityValue("\(Int(gameState.coins))コイン")
             .onChange(of: gameState.coins) { _, _ in
                 // コイン増加時にパルス
                 withAnimation(.spring(response: 0.2, dampingFraction: 0.5)) {
@@ -271,10 +275,14 @@ struct HomeView: View {
             // ジェム
             HStack(spacing: 3) {
                 CatEmoji(.gem, size: 14)
+                    .accessibilityHidden(true)
                 Text("\(gameState.gems)")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
             }
             .foregroundStyle(.cyan)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("ジェム")
+            .accessibilityValue("\(gameState.gems)個")
 
             Spacer().frame(width: 12)
 
@@ -433,45 +441,48 @@ struct HomeView: View {
         .shadow(color: CozyColor.warmBrown.opacity(0.1), radius: 3, y: 1)
     }
 
-    // MARK: - アクションボタン横スクロール
+    // MARK: - アクションボタングリッド
 
     private var actionButtonsRow: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 14) {
-                CozyActionButton(icon: .treat, label: "おやつ") {
-                    showTreatSheet = true
-                }
-
-                CozyActionButton(icon: .gift, label: "ログボ", hasBadge: gameState.canClaimLoginBonus) {
-                    showLoginBonusSheet = true
-                }
-
-                CozyActionButton(icon: .list, label: "ミッション", hasBadge: hasPendingMissionReward) {
-                    showMissionSheet = true
-                }
-
-                CozyActionButton(icon: .gacha, label: "スピン", hasBadge: gameState.canFreeSpin) {
-                    showSpinSheet = true
-                }
-
-                CozyActionButton(icon: .sparkle, label: "占い", hasBadge: gameState.canViewFortune) {
-                    showFortuneSheet = true
-                }
-
-                CozyActionButton(icon: .trophy, label: "ランク") {
-                    showRankingSheet = true
-                }
-
-                CozyActionButton(icon: .star, label: "秘密") {
-                    showHiddenAchievementsSheet = true
-                }
-
-                CozyActionButton(icon: .bag, label: "ショップ") {
-                    showShopSheet = true
-                }
+        LazyVGrid(columns: [
+            GridItem(.flexible(), spacing: 10),
+            GridItem(.flexible(), spacing: 10),
+            GridItem(.flexible(), spacing: 10),
+            GridItem(.flexible(), spacing: 10)
+        ], spacing: 10) {
+            CozyActionButton(icon: .treat, label: "おやつ") {
+                showTreatSheet = true
             }
-            .padding(.horizontal, 16)
+
+            CozyActionButton(icon: .gift, label: "ログボ", hasBadge: gameState.canClaimLoginBonus) {
+                showLoginBonusSheet = true
+            }
+
+            CozyActionButton(icon: .list, label: "ミッション", hasBadge: hasPendingMissionReward) {
+                showMissionSheet = true
+            }
+
+            CozyActionButton(icon: .gacha, label: "スピン", hasBadge: gameState.canFreeSpin) {
+                showSpinSheet = true
+            }
+
+            CozyActionButton(icon: .sparkle, label: "占い", hasBadge: gameState.canViewFortune) {
+                showFortuneSheet = true
+            }
+
+            CozyActionButton(icon: .trophy, label: "ランク") {
+                showRankingSheet = true
+            }
+
+            CozyActionButton(icon: .star, label: "秘密") {
+                showHiddenAchievementsSheet = true
+            }
+
+            CozyActionButton(icon: .bag, label: "ショップ") {
+                showShopSheet = true
+            }
         }
+        .padding(.horizontal, 16)
     }
 
     // MARK: - コンパクトフィーバーバー

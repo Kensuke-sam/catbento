@@ -266,28 +266,57 @@ struct WelcomeCatCharacter: View {
                         .frame(width: 14, height: 8)
                         .offset(x: 15, y: -2)
                 } else {
-                    // 開いた目
-                    Circle()
-                        .fill(Color(red: 0.2, green: 0.2, blue: 0.22))
-                        .frame(width: 12, height: 12)
-                        .overlay(
-                            Circle()
-                                .fill(Color.white)
-                                .frame(width: 4, height: 4)
-                                .offset(x: -2, y: -2)
-                        )
-                        .offset(x: -15, y: -2)
+                    // 開いた目(左)
+                    ZStack {
+                        // 白目
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 16, height: 16)
+                        // 虹彩
+                        Circle()
+                            .fill(Color(red: 0.4, green: 0.6, blue: 0.4))
+                            .frame(width: 10, height: 10)
+                        // 瞳孔
+                        Circle()
+                            .fill(Color(red: 0.15, green: 0.15, blue: 0.18))
+                            .frame(width: 5, height: 5)
+                        // ハイライト
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 4, height: 4)
+                            .offset(x: -2, y: -2)
+                    }
+                    .overlay(
+                        Circle()
+                            .stroke(Color(red: 0.35, green: 0.22, blue: 0.18), lineWidth: 1)
+                    )
+                    .offset(x: -15, y: -2)
                     
-                    Circle()
-                        .fill(Color(red: 0.2, green: 0.2, blue: 0.22))
-                        .frame(width: 12, height: 12)
-                        .overlay(
-                            Circle()
-                                .fill(Color.white)
-                                .frame(width: 4, height: 4)
-                                .offset(x: -2, y: -2)
-                        )
-                        .offset(x: 15, y: -2)
+                    // 開いた目(右)
+                    ZStack {
+                        // 白目
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 16, height: 16)
+                        // 虹彩
+                        Circle()
+                            .fill(Color(red: 0.4, green: 0.6, blue: 0.4))
+                            .frame(width: 10, height: 10)
+                        // 瞳孔
+                        Circle()
+                            .fill(Color(red: 0.15, green: 0.15, blue: 0.18))
+                            .frame(width: 5, height: 5)
+                        // ハイライト
+                        Circle()
+                            .fill(Color.white)
+                            .frame(width: 4, height: 4)
+                            .offset(x: -2, y: -2)
+                    }
+                    .overlay(
+                        Circle()
+                            .stroke(Color(red: 0.35, green: 0.22, blue: 0.18), lineWidth: 1)
+                    )
+                    .offset(x: 15, y: -2)
                 }
             }
             
@@ -412,7 +441,7 @@ struct SparkleBackgroundEffect: View {
                 x: CGFloat.random(in: -screenWidth/2...screenWidth/2),
                 y: CGFloat.random(in: -screenHeight/2...screenHeight/2),
                 size: CGFloat.random(in: 10...20),
-                color: [Color.yellow, Color.orange, Color.pink].randomElement()!,
+                color: [Color.yellow, Color.orange, Color.pink].randomElement() ?? Color.yellow,
                 opacity: 0
             )
             sparkles.append(sparkle)

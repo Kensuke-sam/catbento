@@ -1,6 +1,33 @@
 import Foundation
 import Observation
 
+// MARK: - Game Constants
+private enum GameConstants {
+    // Rate calculation limits
+    static let maxDynamicMultiplier: Double = 4.0
+    static let affinityBonusCap: Double = 0.5
+    static let affinityBonusDivisor: Double = 200.0
+    
+    // Timing intervals (seconds)
+    static let surpriseCooldown: TimeInterval = 60
+    static let dialogueRefreshInterval: TimeInterval = 30
+    static let giftBoxCheckInterval: TimeInterval = 30
+    static let luckyTimeCheckInterval: TimeInterval = 60
+    static let tapChallengeCheckInterval: TimeInterval = 120
+    static let luckyStreakResetThreshold: TimeInterval = 5
+    
+    // Probabilities
+    static let giftBoxSpawnChance: Double = 0.10
+    
+    // Offline earnings
+    static let maxOfflineHours: TimeInterval = 8 * 3600
+    
+    // Buffs
+    static let buffDuration: TimeInterval = 10
+    static let buffMultiplier: Double = 1.5
+    static let supporterMultiplier: Double = 1.1
+}
+
 @Observable
 final class GameState {
     var coins: Double {
@@ -364,14 +391,18 @@ final class GameState {
     var todayMaxCombo: Int {
         didSet { markDirty() }
     }
+    var lastStatDate: Date {
+        didSet { markDirty() }
+    }
     var playStartTime: Date = Date()
 
     @ObservationIgnored private var timer: Timer?
     @ObservationIgnored private var lastTickAt: Date?
     @ObservationIgnored private var needsPersist = false
     @ObservationIgnored private var lastPersistAt: Date = .distantPast
-    @ObservationIgnored private let persistInterval: TimeInterval = 10
+    @ObservationIgnored private let persistInterval: TimeInterval = 15  // 10秒から15秒に延長
     @ObservationIgnored private var comboMilestoneLastRewardAt: [Int: Date] = [:]
+    @ObservationIgnored private var coinProgressRemainder: Double = 0
 
     // Tap buff state (not persisted)
     var buffEndTime: Date = .distantPast
@@ -406,52 +437,67 @@ final class GameState {
         CatalogData.ingredients.first { $0.id == selectedIngredient }?.multiplier ?? 1.0
     }
 
-    var currentRate: Double {
-        let levelRate = baseRate * (1.0 + levelRateBonus * Double(kitchenLevel))
-        let equipmentMultiplier = catMultiplier * boxMultiplier * ingredientMultiplier
-        var dynamicMultiplier = 1.0
-        // 親密度ボーナス（最大+50%）
-        let affinityBonus = 1.0 + min(affinity / 200.0, 0.5)
-        dynamicMultiplier *= affinityBonus
-        // 気分ボーナス
-        dynamicMultiplier *= catMood.rateModifier
-        // コスチュームボーナス
-        if let costume = Costume.all.first(where: { $0.id == selectedCostume }) {
-            dynamicMultiplier *= (1.0 + costume.rateBonus)
+    // MARK: - Rate Calculation Helpers
+    
+    /// 親密度による倍率（最大+50%）
+    private var affinityRateMultiplier: Double {
+        1.0 + min(affinity / GameConstants.affinityBonusDivisor, GameConstants.affinityBonusCap)
+    }
+    
+    /// コスチュームによる倍率
+    private var costumeRateMultiplier: Double {
+        guard let costume = Costume.all.first(where: { $0.id == selectedCostume }) else {
+            return 1.0
         }
-        // サポーター特典
-        if isSupporter {
-            dynamicMultiplier *= 1.1
-        }
-        // バフ適用
+        return 1.0 + costume.rateBonus
+    }
+    
+    /// 一時バフによる倍率(おやつ/撫でる/ジェム)
+    private var boostRateMultiplier: Double {
         if isTreatBoostActive {
-            dynamicMultiplier *= treatBoostMultiplier
+            return treatBoostMultiplier
         } else if isBuffActive {
-            dynamicMultiplier *= 1.5
+            return GameConstants.buffMultiplier
+        } else if isGemBoostActive {
+            return gemBoostMultiplier
         }
-        // ジェムブースト
-        if isGemBoostActive {
-            dynamicMultiplier *= gemBoostMultiplier
-        }
-        // フィーバー適用
-        if isFeverActive {
-            dynamicMultiplier *= feverMultiplier
-        }
-        // コンボ適用
-        if isComboActive && currentCombo > 0 {
-            dynamicMultiplier *= comboMultiplier
-        }
-        // ログインストリーク倍率
-        dynamicMultiplier *= loginStreakMultiplier
-        // ラッキータイム
-        if isLuckyTimeActive {
-            dynamicMultiplier *= luckyTimeMultiplier
-        }
-        // 占いボーナス
-        dynamicMultiplier *= fortuneMultiplier
-        // 一時的な倍率の暴走を抑える
-        let cappedDynamic = min(dynamicMultiplier, 4.0)
-        return levelRate * equipmentMultiplier * cappedDynamic
+        return 1.0
+    }
+    
+    /// コンボによる倍率
+    private var comboRateMultiplier: Double {
+        guard isComboActive && currentCombo > 0 else { return 1.0 }
+        return comboMultiplier
+    }
+    
+    /// ラッキータイムによる倍率
+    private var luckyTimeRateMultiplier: Double {
+        isLuckyTimeActive ? luckyTimeMultiplier : 1.0
+    }
+    
+    /// フィーバーによる倍率
+    private var feverRateMultiplier: Double {
+        isFeverActive ? feverMultiplier : 1.0
+    }
+
+    var currentRate: Double {
+        // RateCalculatorに委譲
+        RateCalculator.calculateCurrentRate(
+            kitchenLevel: kitchenLevel,
+            catMultiplier: catMultiplier,
+            boxMultiplier: boxMultiplier,
+            ingredientMultiplier: ingredientMultiplier,
+            affinity: affinity,
+            catMoodModifier: catMood.rateModifier,
+            costumeBonus: (costumeRateMultiplier - 1.0),
+            isSupporter: isSupporter,
+            boostMultiplier: boostRateMultiplier,
+            feverMultiplier: feverRateMultiplier,
+            comboMultiplier: comboRateMultiplier,
+            loginStreakMultiplier: loginStreakMultiplier,
+            luckyTimeMultiplier: luckyTimeRateMultiplier,
+            fortuneMultiplier: fortuneMultiplier
+        )
     }
 
     var affinityLevel: Int {
@@ -463,15 +509,11 @@ final class GameState {
     }
 
     var upgradeCost: Double {
-        50.0 * pow(1.30, Double(kitchenLevel))
+        RateCalculator.calculateUpgradeCost(kitchenLevel: kitchenLevel)
     }
 
     var upgradeGemCost: Int {
-        let targetCost = upgradeCost.rounded(.up)
-        let missing = max(0, targetCost - coins)
-        guard missing > 0 else { return 0 }
-        let chunk = max(1.0, targetCost * 0.2) // 20%単位でジェム換算
-        return Int(ceil(missing / chunk))
+        RateCalculator.calculateUpgradeGemCost(coins: coins, upgradeCost: upgradeCost)
     }
 
     // MARK: - Init
@@ -640,17 +682,20 @@ final class GameState {
         self.todayCoinsEarned = 0
         self.todayTreatsGiven = 0
         self.todayMaxCombo = 0
+        let lastStatTimestamp = ud.double(forKey: "lastStatDate")
+        self.lastStatDate = lastStatTimestamp > 0
+            ? Date(timeIntervalSince1970: lastStatTimestamp)
+            : .distantPast
         
         // 今日の統計（日付が変わったらリセット）
-        let lastStatDate = ud.double(forKey: "lastStatDate")
-        if lastStatDate > 0, Calendar.current.isDateInToday(Date(timeIntervalSince1970: lastStatDate)) {
+        if lastStatTimestamp > 0, Calendar.current.isDateInToday(self.lastStatDate) {
             self.todayTapCount = ud.integer(forKey: "todayTapCount")
             self.todayCoinsEarned = ud.integer(forKey: "todayCoinsEarned")
             self.todayTreatsGiven = ud.integer(forKey: "todayTreatsGiven")
             self.todayMaxCombo = ud.integer(forKey: "todayMaxCombo")
         } else {
             // 日付が変わった場合、昨日の日記を生成して統計リセット
-            if lastStatDate > 0 {
+            if lastStatTimestamp > 0 {
                 let stats = CatDiaryEntry.DayStats(
                     taps: ud.integer(forKey: "todayTapCount"),
                     coinsEarned: ud.integer(forKey: "todayCoinsEarned"),
@@ -658,7 +703,10 @@ final class GameState {
                     maxCombo: ud.integer(forKey: "todayMaxCombo"),
                     playTimeMinutes: 0
                 )
-                if stats.taps > 0 || stats.coinsEarned > 0 {
+                if stats.taps > 0
+                    || stats.coinsEarned > 0
+                    || stats.treatsGiven > 0
+                    || stats.maxCombo > 0 {
                     let entry = CatDiaryEntry.generate(stats: stats)
                     self.catDiaryEntries.insert(entry, at: 0)
                     // 最大30日分を保持
@@ -671,7 +719,7 @@ final class GameState {
             self.todayCoinsEarned = 0
             self.todayTreatsGiven = 0
             self.todayMaxCombo = 0
-            ud.set(Date().timeIntervalSince1970, forKey: "lastStatDate")
+            self.lastStatDate = Date()
         }
         
         self.playStartTime = Date()
@@ -706,31 +754,61 @@ final class GameState {
     // MARK: - Actions
 
     func tick(delta: TimeInterval) {
+        // 日次状態の更新（1日1回のみ）
+        refreshDailyStateIfNeeded()
+        
+        // プレイ時間の更新（絶対値で設定）
+        updateDailyGoalProgress(.playTime, amount: todayPlayTimeMinutes, isAbsolute: true)
+        
+        // コイン獲得（メイン処理）
         let earned = currentRate * delta
         applyCoinEarnings(earned)
-        // コンボタイムアウトチェック
+        
+        // コンボタイムアウトチェック（軽量）
         resetComboIfNeeded()
-        // プレゼントボックス
-        checkGiftBoxSpawn()
+        
+        // 以下の処理は頻度を下げて実行
+        let tickCount = Int(now.timeIntervalSince1970) % 30
+        
+        // プレゼントボックス（30秒に1回）
+        if tickCount == 0 {
+            checkGiftBoxSpawn()
+        }
         clearExpiredGiftBox()
-        // ラッキータイム
-        checkLuckyTime()
-        // タップチャレンジ
-        checkTapChallenge()
+        
+        // ラッキータイム（60秒に1回）
+        if tickCount == 0 || tickCount == 30 {
+            checkLuckyTime()
+        }
+        
+        // タップチャレンジ（120秒に1回）
+        if tickCount == 0 {
+            checkTapChallenge()
+        }
+    }
+
+    private var now: Date {
+        Date()
     }
 
     private func applyCoinEarnings(_ amount: Double) {
+        earnCoins(amount, countTowardMission: true)
+    }
+
+    func earnCoins(_ amount: Double, countTowardMission: Bool = false) {
         guard amount > 0 else { return }
+        refreshDailyStateIfNeeded()
         coins += amount
-        // ミッション用のコイン追跡
-        dailyMissionCoinsCollected += amount
-        updateMissionProgress(.collectCoins, value: Int(dailyMissionCoinsCollected), isAbsolute: true)
-        // 合計コイン追跡（隠し実績用）
         trackCoinsEarned(amount)
+
+        if countTowardMission {
+            dailyMissionCoinsCollected += amount
+            updateMissionProgress(.collectCoins, value: Int(dailyMissionCoinsCollected), isAbsolute: true)
+        }
     }
 
     func activateBuff() {
-        buffEndTime = Date().addingTimeInterval(10)
+        buffEndTime = Date().addingTimeInterval(GameConstants.buffDuration)
     }
 
     // MARK: - ジェム時短・加速
@@ -779,6 +857,7 @@ final class GameState {
         treatBoostMultiplier = type.multiplier
         treatBoostEndTime = Date().addingTimeInterval(type.duration)
         treatCount += 1
+        recordTreatUsed()
         boostMood(amount: 30)  // おやつで気分アップ
         addDopamine(12)
         updateMissionProgress(.useTreat)
@@ -795,6 +874,7 @@ final class GameState {
         let result = CatalogData.rollGacha()
         unlockedCats.insert(result.id)
         gachaCount += 1
+        recordGacha()
         boostMood(amount: 20)  // ガチャで気分アップ
         addDopamine(10)
         updateMissionProgress(.pullGacha)
@@ -810,6 +890,7 @@ final class GameState {
         let result = CatalogData.rollGacha()
         unlockedCats.insert(result.id)
         gachaCount += 1
+        recordGacha()
         boostMood(amount: 20)
         addDopamine(10)
         updateMissionProgress(.pullGacha)
@@ -837,8 +918,7 @@ final class GameState {
 
         // 報酬を計算
         let reward = LoginBonusReward.forDay(loginStreak)
-        coins += reward.coins
-        trackCoinsEarned(reward.coins)
+        earnCoins(reward.coins)
         affinity += reward.affinity
         addDopamine(8)
 
@@ -856,7 +936,7 @@ final class GameState {
         coins -= upgradeCost
         kitchenLevel += 1
         addDopamine(4)
-        updateMissionProgress(.upgadeKitchen)
+        updateMissionProgress(.upgradeKitchen)
         persistIfNeeded(force: true)
         return true
     }
@@ -870,21 +950,28 @@ final class GameState {
         coins = max(0, coins - targetCost)
         kitchenLevel += 1
         addDopamine(6)
-        updateMissionProgress(.upgadeKitchen)
+        updateMissionProgress(.upgradeKitchen)
         persistIfNeeded(force: true)
         return true
     }
 
     func calculateOfflineEarnings() -> Double {
         let now = Date()
-        let elapsed = min(now.timeIntervalSince(lastActiveAt), 8 * 3600) // cap 8h
+        refreshDailyStateIfNeeded(now: now)
+        let elapsed = min(now.timeIntervalSince(lastActiveAt), GameConstants.maxOfflineHours)
         guard elapsed > 1 else { return 0 }
-        var offlineRate = baseRate * (1.0 + levelRateBonus * Double(kitchenLevel)) * catMultiplier * boxMultiplier * ingredientMultiplier
-        if isSupporter {
-            offlineRate *= 1.1
-        }
-        let earned = offlineRate * elapsed
-        coins += earned
+        
+        // RateCalculatorに委譲
+        let earned = RateCalculator.calculateOfflineEarnings(
+            elapsed: elapsed,
+            kitchenLevel: kitchenLevel,
+            catMultiplier: catMultiplier,
+            boxMultiplier: boxMultiplier,
+            ingredientMultiplier: ingredientMultiplier,
+            isSupporter: isSupporter
+        )
+        
+        earnCoins(earned, countTowardMission: true)
         lastActiveAt = now
         persistIfNeeded(force: true)
         return earned
@@ -932,21 +1019,37 @@ final class GameState {
         isSupporter = false
         processedStoreTransactionIDs = []
         feverEndTime = .distantPast
+        firstLaunchDate = Date()
+        claimedAnniversaries = []
+        trickPractice = [:]
+        learnedTricks = []
+        lastSurpriseDate = .distantPast
+        pendingSurprise = nil
 
         // コンボ・ミッション・スピン
         currentCombo = 0
         maxCombo = 0
         lastComboTime = .distantPast
+        comboMilestoneReached = nil
+        comboMilestoneLastRewardAt = [:]
         dailyMissions = DailyMission.generateDaily(seed: Date())
         lastMissionDate = Date()
+        dailyMissionCoinsCollected = 0
         lastSpinDate = .distantPast
         totalSpins = 0
+        timedRewardBoxes = TimedRewardBox.initializeAll()
+        pendingTimedBoxReward = nil
+        lastTimedBoxCheck = .distantPast
 
         // 追加機能
         pendingGiftBox = nil
         lastGiftBoxTime = .distantPast
         currentLuckyTime = nil
         lastLuckyTimeCheck = .distantPast
+        luckyCoinsToday = 0
+        luckyStreak = 0
+        lastLuckyCoinTime = .distantPast
+        pendingLuckyCoinResult = nil
         unlockedDialogues = []
         lastDialogue = nil
         lastDialogueTime = .distantPast
@@ -962,7 +1065,17 @@ final class GameState {
         treasureFindsCount = 0
         tapsInLastSecond = []
         lastTreasureSpotFinds = [:]
-        comboMilestoneLastRewardAt = [:]
+        dailyGoals = DailyGoal.generateDaily(seed: Date())
+        lastDailyGoalDate = Date()
+        dailyGoalsCompleteBonus = false
+        catDiaryEntries = []
+        todayTapCount = 0
+        todayCoinsEarned = 0
+        todayTreatsGiven = 0
+        todayMaxCombo = 0
+        lastStatDate = Date()
+        playStartTime = Date()
+        coinProgressRemainder = 0
 
         persistIfNeeded(force: true)
     }
@@ -971,6 +1084,57 @@ final class GameState {
 
     private func markDirty() {
         needsPersist = true
+    }
+
+    private func refreshDailyStateIfNeeded(now: Date = Date()) {
+        let calendar = Calendar.current
+
+        if !calendar.isDate(lastMissionDate, inSameDayAs: now) {
+            dailyMissions = DailyMission.generateDaily(seed: now)
+            lastMissionDate = now
+            dailyMissionCoinsCollected = 0
+        }
+
+        if !calendar.isDate(lastDailyGoalDate, inSameDayAs: now) {
+            dailyGoals = DailyGoal.generateDaily(seed: now)
+            lastDailyGoalDate = now
+            dailyGoalsCompleteBonus = false
+        }
+
+        if !calendar.isDate(lastStatDate, inSameDayAs: now) {
+            appendCatDiaryEntryIfNeeded(playTimeMinutes: todayPlayTimeMinutes)
+            todayTapCount = 0
+            todayCoinsEarned = 0
+            todayTreatsGiven = 0
+            todayMaxCombo = 0
+            lastStatDate = now
+            playStartTime = now
+            coinProgressRemainder = 0
+        }
+    }
+
+    private func appendCatDiaryEntryIfNeeded(playTimeMinutes: Int) {
+        let stats = CatDiaryEntry.DayStats(
+            taps: todayTapCount,
+            coinsEarned: todayCoinsEarned,
+            treatsGiven: todayTreatsGiven,
+            maxCombo: todayMaxCombo,
+            playTimeMinutes: playTimeMinutes
+        )
+
+        guard stats.taps > 0
+            || stats.coinsEarned > 0
+            || stats.treatsGiven > 0
+            || stats.maxCombo > 0
+            || stats.playTimeMinutes > 0 else {
+            return
+        }
+
+        let entry = CatDiaryEntry.generate(stats: stats)
+        catDiaryEntries.insert(entry, at: 0)
+        if catDiaryEntries.count > CatDiary.maxEntries {
+            catDiaryEntries = Array(catDiaryEntries.prefix(CatDiary.maxEntries))
+        }
     }
 
     func persistIfNeeded(force: Bool = false) {
@@ -1066,6 +1230,7 @@ final class GameState {
         ud.set(todayCoinsEarned, forKey: "todayCoinsEarned")
         ud.set(todayTreatsGiven, forKey: "todayTreatsGiven")
         ud.set(todayMaxCombo, forKey: "todayMaxCombo")
+        ud.set(lastStatDate.timeIntervalSince1970, forKey: "lastStatDate")
 
         needsPersist = false
         lastPersistAt = now
@@ -1138,7 +1303,7 @@ final class GameState {
 
             if achieved {
                 achievedIds.insert(achievement.id)
-                coins += achievement.reward
+                earnCoins(achievement.reward)
                 newAchievements.append(achievement)
             }
         }
@@ -1162,7 +1327,7 @@ final class GameState {
 
     func claimAnniversary(_ anniversary: Anniversary) {
         claimedAnniversaries.insert(anniversary.days)
-        coins += anniversary.coinReward
+        earnCoins(anniversary.coinReward)
         affinity += anniversary.affinityReward
         persistIfNeeded(force: true)
     }
@@ -1177,7 +1342,7 @@ final class GameState {
 
         if current + 1 >= trick.requiredPractice && !learnedTricks.contains(trick.id) {
             learnedTricks.insert(trick.id)
-            coins += trick.coinReward
+            earnCoins(trick.coinReward)
             boostMood(amount: 30)
         }
 
@@ -1188,7 +1353,7 @@ final class GameState {
 
     func performTrick(_ trick: CatTrick) -> Bool {
         guard learnedTricks.contains(trick.id) else { return false }
-        coins += trick.coinReward * 0.5
+        earnCoins(trick.coinReward * 0.5)
         affinity += 2
         boostMood(amount: 15)
         addDopamine(6)
@@ -1199,12 +1364,12 @@ final class GameState {
     // MARK: - サプライズシステム
 
     func rollSurprise() -> SurpriseEvent? {
-        guard Date().timeIntervalSince(lastSurpriseDate) > 60 else { return nil }  // 1分に1回まで
+        guard Date().timeIntervalSince(lastSurpriseDate) > GameConstants.surpriseCooldown else { return nil }
 
         if let surprise = SurpriseEvent.roll() {
             lastSurpriseDate = Date()
             pendingSurprise = surprise
-            coins += surprise.coinReward
+            earnCoins(surprise.coinReward)
             boostMood(amount: 20)
             return surprise
         }
@@ -1299,8 +1464,7 @@ final class GameState {
             let lastAwardedAt = comboMilestoneLastRewardAt[currentCombo] ?? .distantPast
             if now.timeIntervalSince(lastAwardedAt) >= ComboConfig.milestoneRewardCooldown {
                 comboMilestoneLastRewardAt[currentCombo] = now
-                coins += reward.coins
-                trackCoinsEarned(reward.coins)
+                earnCoins(reward.coins)
                 addDopamine(reward.dopamine)
                 comboMilestoneReached = currentCombo
             }
@@ -1313,6 +1477,7 @@ final class GameState {
 
         // ミッション進捗
         updateMissionProgress(.tapCombo, value: currentCombo, isAbsolute: true)
+        recordCombo(currentCombo)
     }
 
     /// コンボリセット（タイムアウト時）
@@ -1327,29 +1492,33 @@ final class GameState {
 
     /// ミッション進捗を更新
     func updateMissionProgress(_ type: MissionType, value: Int = 1, isAbsolute: Bool = false) {
-        // 日付チェック（新しい日ならミッションリセット）
-        if !Calendar.current.isDateInToday(lastMissionDate) {
-            dailyMissions = DailyMission.generateDaily(seed: Date())
-            lastMissionDate = Date()
-            dailyMissionCoinsCollected = 0
-        }
+        refreshDailyStateIfNeeded()
+
+        var changed = false
 
         for i in dailyMissions.indices {
             if dailyMissions[i].type == type
                 && dailyMissions[i].progress >= 0
                 && !dailyMissions[i].isCompleted {
                 if isAbsolute {
-                    dailyMissions[i].progress = max(dailyMissions[i].progress, value)
+                    let newProgress = max(dailyMissions[i].progress, value)
+                    changed = changed || (newProgress != dailyMissions[i].progress)
+                    dailyMissions[i].progress = newProgress
                 } else {
+                    changed = true
                     dailyMissions[i].progress += value
                 }
             }
         }
-        markDirty()
+
+        if changed {
+            markDirty()
+        }
     }
 
     /// ミッション報酬を受け取る
     func claimMissionReward(missionId: String) -> Int? {
+        refreshDailyStateIfNeeded()
         guard let index = dailyMissions.firstIndex(where: { $0.id == missionId }),
               dailyMissions[index].isCompleted else {
             return nil
@@ -1405,16 +1574,16 @@ final class GameState {
 
     private func applySpinReward(_ reward: SpinReward) {
         switch reward {
-        case .coins50: coins += 50
-        case .coins100: coins += 100
-        case .coins200: coins += 200
-        case .coins500: coins += 500
+        case .coins50: earnCoins(50)
+        case .coins100: earnCoins(100)
+        case .coins200: earnCoins(200)
+        case .coins500: earnCoins(500)
         case .gem1: gems += 1
         case .gem3: gems += 3
         case .gem5: gems += 5
         case .feverTicket: feverTickets += 1
         case .jackpot:
-            coins += 1000
+            earnCoins(1000)
             gems += 10
         }
     }
@@ -1424,11 +1593,11 @@ final class GameState {
     /// プレゼントボックスの発生チェック（tick内で呼ぶ）
     func checkGiftBoxSpawn() {
         // 30秒に1回チェック
-        guard Date().timeIntervalSince(lastGiftBoxTime) > 30 else { return }
+        guard Date().timeIntervalSince(lastGiftBoxTime) > GameConstants.giftBoxCheckInterval else { return }
         guard pendingGiftBox == nil else { return }
 
         // 10%でスポーン
-        if Double.random(in: 0...1) < 0.10 {
+        if Double.random(in: 0...1) < GameConstants.giftBoxSpawnChance {
             let screenWidth: CGFloat = 350
             let screenHeight: CGFloat = 250
             let position = CGPoint(
@@ -1454,7 +1623,7 @@ final class GameState {
         let coinReward = Int.random(in: box.type.coinReward)
         let gemReward = Double.random(in: 0...1) < box.type.gemChance ? 1 : 0
 
-        coins += Double(coinReward)
+        earnCoins(Double(coinReward))
         gems += gemReward
         addDopamine(Double(coinReward) / 10)
 
@@ -1484,7 +1653,7 @@ final class GameState {
         }
 
         // 1分に1回チェック
-        guard Date().timeIntervalSince(lastLuckyTimeCheck) > 60 else { return }
+        guard Date().timeIntervalSince(lastLuckyTimeCheck) > GameConstants.luckyTimeCheckInterval else { return }
         lastLuckyTimeCheck = Date()
 
         if LuckyTime.shouldTrigger() {
@@ -1498,7 +1667,7 @@ final class GameState {
     /// セリフを取得（一定間隔で更新）
     func getDialogue() -> CollectibleDialogue? {
         // 30秒に1回更新
-        guard Date().timeIntervalSince(lastDialogueTime) > 30 else {
+        guard Date().timeIntervalSince(lastDialogueTime) > GameConstants.dialogueRefreshInterval else {
             return lastDialogue
         }
 
@@ -1551,7 +1720,7 @@ final class GameState {
         guard currentTapChallenge == nil else { return }
 
         // 2分に1回チェック
-        guard Date().timeIntervalSince(lastTapChallengeCheck) > 120 else { return }
+        guard Date().timeIntervalSince(lastTapChallengeCheck) > GameConstants.tapChallengeCheckInterval else { return }
         lastTapChallengeCheck = Date()
 
         if TapChallenge.shouldTrigger() {
@@ -1574,7 +1743,7 @@ final class GameState {
 
         if taps >= challenge.targetTaps {
             // 成功！
-            coins += Double(challenge.coinReward)
+            earnCoins(Double(challenge.coinReward))
             gems += challenge.gemReward
             tapChallengeWins += 1
             addDopamine(20)
@@ -1636,7 +1805,7 @@ final class GameState {
 
             if unlocked {
                 unlockedHiddenAchievements.insert(achievement.id)
-                coins += achievement.coinReward
+                earnCoins(achievement.coinReward)
                 gems += achievement.gemReward
                 addDopamine(30)
                 persistIfNeeded(force: true)
@@ -1679,7 +1848,7 @@ final class GameState {
                 let coinReward = Int.random(in: spot.coinReward)
                 let gemReward = Double.random(in: 0...1) < spot.gemChance ? 1 : 0
 
-                coins += Double(coinReward)
+                earnCoins(Double(coinReward))
                 gems += gemReward
                 treasureFindsCount += 1
                 lastTreasureSpotFinds[spot.id] = now
@@ -1697,7 +1866,15 @@ final class GameState {
 
     /// コイン獲得時に呼ぶ（隠し実績用）
     func trackCoinsEarned(_ amount: Double) {
+        guard amount > 0 else { return }
         totalCoinsEarned += amount
+
+        coinProgressRemainder += amount
+        let wholeCoins = Int(coinProgressRemainder)
+        guard wholeCoins > 0 else { return }
+
+        coinProgressRemainder -= Double(wholeCoins)
+        recordCoinsEarned(wholeCoins)
     }
 }
 
@@ -1810,7 +1987,7 @@ extension GameState {
     func checkLuckyCoin(baseEarning: Double) -> LuckyCoinResult? {
         guard LuckyCoinSystem.roll() else {
             // 外れた場合、5秒以上経過していればストリークリセット
-            if Date().timeIntervalSince(lastLuckyCoinTime) > 5 {
+            if Date().timeIntervalSince(lastLuckyCoinTime) > GameConstants.luckyStreakResetThreshold {
                 luckyStreak = 0
             }
             return nil
@@ -1848,30 +2025,50 @@ extension GameState {
     // MARK: - 今日の目標
     
     /// 目標進捗を更新
-    func updateDailyGoalProgress(_ type: DailyGoal.GoalType, amount: Int = 1) {
+    func updateDailyGoalProgress(_ type: DailyGoal.GoalType, amount: Int = 1, isAbsolute: Bool = false) {
+        refreshDailyStateIfNeeded()
+        var changed = false
+
         for i in 0..<dailyGoals.count {
-            if dailyGoals[i].type == type && !dailyGoals[i].isCompleted {
-                dailyGoals[i].progress += amount
+            if dailyGoals[i].type == type && !dailyGoals[i].isClaimed {
+                let newProgress: Int
+                if isAbsolute {
+                    newProgress = max(dailyGoals[i].progress, amount)
+                } else if !dailyGoals[i].isCompleted {
+                    newProgress = dailyGoals[i].progress + amount
+                } else {
+                    continue
+                }
+
+                if newProgress != dailyGoals[i].progress {
+                    dailyGoals[i].progress = newProgress
+                    changed = true
+                }
             }
         }
-        markDirty()
+
+        if changed {
+            markDirty()
+        }
     }
     
     /// 目標報酬を受け取る
     func claimDailyGoalReward(goalId: String) -> DailyGoal.GoalReward? {
-        guard let index = dailyGoals.firstIndex(where: { $0.id == goalId && $0.isCompleted }) else {
+        refreshDailyStateIfNeeded()
+        guard let index = dailyGoals.firstIndex(where: { $0.id == goalId && $0.isCompleted && !$0.isClaimed }) else {
             return nil
         }
         
         let reward = dailyGoals[index].reward
-        coins += Double(reward.coins)
+        dailyGoals[index].isClaimed = true
+        earnCoins(Double(reward.coins))
         gems += reward.gems
         addDopamine(reward.dopamine)
         
         // 全目標クリアボーナス
         if !dailyGoalsCompleteBonus && dailyGoals.allSatisfy({ $0.isCompleted }) {
             dailyGoalsCompleteBonus = true
-            coins += 100
+            earnCoins(100)
             gems += 3
             addDopamine(15)
         }
@@ -1904,14 +2101,11 @@ extension GameState {
         }
         
         let reward = timedRewardBoxes[index].collect()
-        coins += Double(reward.coins)
-        trackCoinsEarned(Double(reward.coins))
+        earnCoins(Double(reward.coins))
         gems += reward.gems
         
-        // ボックスを収集済みにして次のカウントダウン開始
-        timedRewardBoxes[index].isCollected = true
+        // 次のカウントダウンを開始（startTimeをリセット）
         timedRewardBoxes[index].startTime = Date()
-        timedRewardBoxes[index].isCollected = false
         
         addDopamine(5)
         persistIfNeeded(force: true)
@@ -1923,6 +2117,7 @@ extension GameState {
     
     /// コイン獲得を記録
     func recordCoinsEarned(_ amount: Int) {
+        guard amount > 0 else { return }
         todayCoinsEarned += amount
         updateDailyGoalProgress(.earnCoins, amount: amount)
     }
@@ -1938,7 +2133,7 @@ extension GameState {
         if combo > todayMaxCombo {
             todayMaxCombo = combo
         }
-        updateDailyGoalProgress(.combo, amount: combo)
+        updateDailyGoalProgress(.combo, amount: combo, isAbsolute: true)
     }
     
     /// ガチャを記録

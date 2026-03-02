@@ -451,7 +451,7 @@ enum MissionType: String, CaseIterable, Codable {
     case activateFever = "fever"       // フィーバー発動
     case tapCombo = "combo"            // コンボ達成
     case playMiniGame = "minigame"     // ミニゲームプレイ
-    case upgadeKitchen = "upgrade"     // キッチンアップグレード
+    case upgradeKitchen = "upgrade"     // キッチンアップグレード
 
     var icon: String {
         switch self {
@@ -462,7 +462,7 @@ enum MissionType: String, CaseIterable, Codable {
         case .activateFever: return "ð¥"
         case .tapCombo: return "â¡ï¸"
         case .playMiniGame: return "ð®"
-        case .upgadeKitchen: return "ð "
+        case .upgradeKitchen: return "ð "
         }
     }
 
@@ -475,7 +475,7 @@ enum MissionType: String, CaseIterable, Codable {
         case .activateFever: return "フィーバーを%d回発動"
         case .tapCombo: return "%dコンボ達成"
         case .playMiniGame: return "ミニゲームを%d回プレイ"
-        case .upgadeKitchen: return "キッチンを%d回アップグレード"
+        case .upgradeKitchen: return "キッチンを%d回アップグレード"
         }
     }
 }
@@ -517,7 +517,7 @@ struct DailyMission: Identifiable, Codable {
             (.pullGacha, 2, 3),
             (.activateFever, 1, 3),
             (.tapCombo, 30, 4),
-            (.upgadeKitchen, 1, 3),
+            (.upgradeKitchen, 1, 3),
         ]
 
         let easy = easyMissions.randomElement(using: &rng)!
@@ -1189,8 +1189,8 @@ struct FakePlayer {
             let variance = Double.random(in: 0.7...1.3)
             let scoreOffset = Int(Double(baseScore) * variance * Double(i - 7) / 10)
             let score = max(0, baseScore + scoreOffset + Int.random(in: -100...100))
-            let name = names.randomElement()!
-            let avatar = avatars.randomElement()!
+            let name = names.randomElement() ?? "ねこすき"
+            let avatar = avatars.randomElement() ?? "🐱"
             players.append((name, score, avatar, false))
         }
 
@@ -1831,6 +1831,7 @@ struct DailyGoal: Identifiable, Codable {
     let type: GoalType
     let target: Int
     var progress: Int
+    var isClaimed: Bool
     let reward: GoalReward
     
     var isCompleted: Bool { progress >= target }
@@ -1875,6 +1876,36 @@ struct DailyGoal: Identifiable, Codable {
         let coins: Int
         let gems: Int
         let dopamine: Double
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, type, target, progress, isClaimed, reward
+    }
+
+    init(
+        id: String,
+        type: GoalType,
+        target: Int,
+        progress: Int,
+        isClaimed: Bool = false,
+        reward: GoalReward
+    ) {
+        self.id = id
+        self.type = type
+        self.target = target
+        self.progress = progress
+        self.isClaimed = isClaimed
+        self.reward = reward
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(String.self, forKey: .id)
+        type = try container.decode(GoalType.self, forKey: .type)
+        target = try container.decode(Int.self, forKey: .target)
+        progress = try container.decode(Int.self, forKey: .progress)
+        isClaimed = try container.decodeIfPresent(Bool.self, forKey: .isClaimed) ?? false
+        reward = try container.decode(GoalReward.self, forKey: .reward)
     }
     
     /// 毎日の目標を生成（簡単・中程度・やや難しいの3つ）

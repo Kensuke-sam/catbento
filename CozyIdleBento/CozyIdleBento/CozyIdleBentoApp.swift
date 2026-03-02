@@ -9,6 +9,15 @@ struct CozyIdleBentoApp: App {
     private var timeSinceLastActive: TimeInterval {
         Date().timeIntervalSince(gameState.lastActiveAt)
     }
+    
+    /// オフラインで獲得したコインを計算・適用
+    private func processOfflineEarnings() {
+        gameState.startTicking()
+        let earned = gameState.calculateOfflineEarnings()
+        if earned > 1 {
+            gameState.pendingOfflineEarnings = earned
+        }
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -27,11 +36,7 @@ struct CozyIdleBentoApp: App {
             }
             .animation(.easeOut(duration: 0.3), value: showWelcome)
             .task {
-                gameState.startTicking()
-                let earned = gameState.calculateOfflineEarnings()
-                if earned > 1 {
-                    gameState.pendingOfflineEarnings = earned
-                }
+                processOfflineEarnings()
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
@@ -40,11 +45,7 @@ struct CozyIdleBentoApp: App {
                 gameState.stopTicking()
                 gameState.saveTimestamp()
             case .active:
-                gameState.startTicking()
-                let earned = gameState.calculateOfflineEarnings()
-                if earned > 1 {
-                    gameState.pendingOfflineEarnings = earned
-                }
+                processOfflineEarnings()
             @unknown default:
                 break
             }
